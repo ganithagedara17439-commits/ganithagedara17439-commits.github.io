@@ -165,7 +165,7 @@
             <div id="admin-login-wrapper" class="space-y-4">
                 <div id="demo-login-box" class="space-y-3.5">
                     <div class="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5" style="background-color:#ffffff; color:#58111c; border:2px solid #ffffff;">
-                        <input type="password" id="demo-pin-input" placeholder="Admin Password (1234)" onkeydown="if(event.key==='Enter') handleDemoLogin()" class="w-full bg-transparent text-center text-base font-bold tracking-[0.2em] focus:outline-none" style="color:#58111c;">
+                        <input type="password" id="demo-pin-input" placeholder="Admin Password" onkeydown="if(event.key==='Enter') handleDemoLogin()" class="w-full bg-transparent text-center text-base font-bold tracking-[0.2em] focus:outline-none" style="color:#58111c;">
                     </div>
                     <button type="button" onclick="handleDemoLogin()" class="w-full py-3.5 rounded-xl font-black text-sm transition cursor-pointer" style="background-color:#ffffff; color:#58111c;">
                         ඇතුල්වන්න
@@ -1602,13 +1602,11 @@
                 document.getElementById('scanner-input').focus();
                 refreshAllUI();
             } else {
-                showToast('වැරදි මුරපදයකි! (Default PIN: 1234)', 'error');
+                showToast('වැරදි මුරපදයකි!', 'error');
             }
             } catch (err) {
-                const ls = document.getElementById('login-screen');
-                const app = document.getElementById('app-container');
-                if (ls) { ls.classList.add('hidden'); ls.style.display = 'none'; }
-                if (app) { app.classList.remove('hidden'); app.style.display = 'block'; }
+                console.error(err);
+                showToast('පිවිසීමේ දෝෂයක් ඇති විය.', 'error');
             }
         }
 
@@ -3777,7 +3775,7 @@ ${marksText}
                 `පැමිණි සිසුන්: ${present} (${pct}%)`,
                 `නොපැමිණි සිසුන්: ${absentees.length}`,
                 `-------------------------`,
-                `අද දින ‍සහභාගී නොවූ සිසුන්ගේ පන්ති ලයිස්තුව පහත දැක්වේ. අද පාඩම ආවරණය කරගන්නා ආකාරය 077 33 89 479 අංකය අමතා දැණුවත් වන්න.`
+                `අද දින සහභාගී නොවූ සිසුන්ගේ පන්ති ලයිස්තුව පහත දැක්වේ. අද පාඩම ආවරණය කරගන්නා ආකාරය 077 33 89 479 අංකය අමතා දැණුවත් වන්න.`
             ];
             if (absentees.length) {
                 absentees.forEach(s => lines.push(`▪️ ${s.name}`));
@@ -4052,28 +4050,6 @@ ${marksText}
         </script>
 
 
-        <script>
-        (function() {
-            document.addEventListener('click', function(e) {
-                const btn = e.target && e.target.closest('button');
-                if (!btn) return;
-                const txt = (btn.textContent || '').toLowerCase();
-                if (txt.includes('enter dashboard') || txt.includes('පද්ධතියට පිවිසෙන්න')) {
-                    const pinEl = document.getElementById('demo-pin-input');
-                    const pin = pinEl ? String(pinEl.value || '').trim() : '1234';
-                    if (pin === '1234' || !pin) {
-                        const ls = document.getElementById('login-screen');
-                        const app = document.getElementById('app-container');
-                        if (ls) { ls.classList.add('hidden'); ls.style.display = 'none'; }
-                        if (app) { app.classList.remove('hidden'); app.style.display = 'block'; }
-                        if (typeof refreshAllUI === 'function') {
-                            try { refreshAllUI(); } catch (err) {}
-                        }
-                    }
-                }
-            }, true);
-        })();
-        </script>
 
 
 <script>
