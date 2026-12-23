@@ -2792,7 +2792,30 @@
             refreshAllUI();
 
             const info = getStudentFeeSummary(stu, selectedSubject, selectedGrade);
-            const lateBadgeHtml = isLate ? `<span class="ml-2 px-2.5 py-0.5 rounded-full bg-amber-500/30 border border-amber-400 text-amber-200 text-[11px] font-black"><i class="fa-solid fa-clock"></i> ප්‍රමාද පැමිණීමක් (LATE)</span>` : '';
+            const isTodayBirthday = (() => {
+                if (!stu || !stu.dob || !/^\d{4}-\d{2}-\d{2}$/.test(stu.dob)) return false;
+                const nowD = new Date();
+                const todayMmDd = `${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+                return stu.dob.slice(5, 10) === todayMmDd;
+            })();
+            if (isTodayBirthday && typeof dispatchStudentBirthdayToGroup === 'function') {
+                const yrKey = `${new Date().getFullYear()}|${stu.id}`;
+                const bSent = (typeof loadBirthdaySentLog === 'function') ? loadBirthdaySentLog() : {};
+                if (!bSent[yrKey] || bSent[yrKey].status !== 'SENT') {
+                    // Instant automatic birthday greeting PNG dispatch to class WhatsApp group on check-in
+                    setTimeout(() => {
+                        dispatchStudentBirthdayToGroup(stu, false).then(ok => {
+                            if (ok && typeof showToast === 'function') {
+                                showToast(`🎂 ${stu.name} ගේ උපන්දින සුභ පැතුම් PNG එක WhatsApp කණ්ඩායමට ස්වයංක්‍රීයව යවන ලදී!`, 'success');
+                            }
+                        });
+                    }, 150);
+                }
+            }
+            const bdayBadgeHtml = isTodayBirthday
+                ? `<span class="ml-2 px-2.5 py-0.5 rounded-full bg-pink-500/35 border border-pink-400 text-pink-100 text-[11px] font-black animate-pulse">🎂 අද උපන්දිනය! සුභ පැතුම යොමු කෙරේ</span>`
+                : '';
+            const lateBadgeHtml = (isLate ? `<span class="ml-2 px-2.5 py-0.5 rounded-full bg-amber-500/30 border border-amber-400 text-amber-200 text-[11px] font-black"><i class="fa-solid fa-clock"></i> ප්‍රමාද පැමිණීමක් (LATE)</span>` : '') + bdayBadgeHtml;
 
             if (info.isFreeCard) {
                 playBeep('success');
