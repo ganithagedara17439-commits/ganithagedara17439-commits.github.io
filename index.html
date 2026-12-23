@@ -367,14 +367,17 @@
                     </div>
 
                     <h2 class="text-lg sm:text-xl font-black text-white">සිසුවාගේ කාඩ්පත ස්කෑන් කරන්න</h2>
-                    <p class="text-xs text-slate-300 mt-1">USB Scanner මගින් ස්කෑන් කරන්න හෝ ID අංකය ඇතුළත් කර Enter ඔබන්න.</p>
+                    <p class="text-xs text-slate-300 mt-1">USB Scanner මගින් ස්කෑන් කරන්න හෝ අංකය පමණක් (උදා: 001) ඇතුළත් කර Enter ඔබන්න.</p>
 
                     <!-- Scanner Input Box -->
                     <div class="mt-4 relative rounded-2xl bg-slate-950/90 border-2 border-yellow-400/60 p-3 overflow-hidden">
                         <div class="scanner-laser w-full absolute left-0 top-1 pointer-events-none"></div>
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-barcode text-yellow-400 text-xl ml-1"></i>
-                            <input type="text" id="scanner-input" placeholder="උදා: STU001, STU002..." onkeydown="if(event.key==='Enter') processScan()" class="w-full bg-transparent text-white font-mono text-lg font-black uppercase tracking-wider focus:outline-none px-2">
+                            <div class="flex items-center w-full bg-slate-900/90 border border-yellow-400/30 rounded-xl overflow-hidden">
+                                <span class="px-3 py-1.5 bg-yellow-400/15 border-r border-yellow-400/30 text-yellow-400 font-mono text-lg font-black tracking-wider select-none shrink-0">STU</span>
+                                <input type="text" id="scanner-input" placeholder="001, 002..." inputmode="numeric" onkeydown="if(event.key==='Enter') processScan()" class="w-full bg-transparent text-white font-mono text-lg font-black uppercase tracking-wider focus:outline-none px-2.5 py-1">
+                            </div>
                             <button onclick="processScan()" class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-xs transition shrink-0 cursor-pointer">
                                 SCAN
                             </button>
@@ -983,8 +986,11 @@
                 <input type="hidden" id="edit-mode-id">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">සිසු ID අංකය</label>
-                        <input type="text" id="stu-id" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-yellow-400 font-mono font-bold text-sm uppercase">
+                        <label class="block text-xs font-bold text-slate-300 mb-1">සිසු ID අංකය (අංකය පමණක්)</label>
+                        <div class="flex items-center rounded-xl bg-slate-900 border border-slate-700 overflow-hidden focus-within:border-yellow-400/70">
+                            <span class="px-3 py-2.5 bg-yellow-400/15 border-r border-slate-700 text-yellow-400 font-mono font-black text-sm select-none shrink-0">STU</span>
+                            <input type="text" id="stu-id" required inputmode="numeric" placeholder="001" class="w-full px-3 py-2.5 bg-transparent text-yellow-400 font-mono font-bold text-sm uppercase focus:outline-none">
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-300 mb-1">ශ්‍රේණිය (3 - 13)</label>
@@ -1721,6 +1727,24 @@
             }
         }
 
+        function normalizeStuId(raw) {
+            let clean = String(raw || '').trim().toUpperCase();
+            if (!clean) return '';
+            if (clean.length >= 6 && clean.length % 2 === 0) {
+                const half = clean.slice(0, clean.length / 2);
+                if (clean === half + half) clean = half;
+            }
+            if (clean.startsWith('STU')) clean = clean.slice(3);
+            if (/^\d+$/.test(clean)) {
+                clean = clean.padStart(3, '0');
+            }
+            return clean ? 'STU' + clean : '';
+        }
+
+        function stripStuPrefix(id) {
+            return String(id || '').trim().toUpperCase().replace(/^STU/, '');
+        }
+
         function openStudentModal(editId = null) {
             const modal = document.getElementById('student-modal');
             const title = document.getElementById('modal-title');
@@ -1737,7 +1761,7 @@
                 if (!stu) return;
                 title.textContent = `සිසු තොරතුරු සංස්කරණය (${stu.id})`;
                 editHidden.value = stu.id;
-                idInput.value = stu.id;
+                idInput.value = stripStuPrefix(stu.id);
                 idInput.readOnly = true;
                 gradeSelect.value = String(stu.grade);
                 nameInput.value = stu.name;
@@ -1755,7 +1779,7 @@
                 title.textContent = 'නව සිසුවෙකු ඇතුළත් කිරීම';
                 editHidden.value = '';
                 const nextNum = students.length + 1;
-                idInput.value = 'STU' + String(nextNum).padStart(3, '0');
+                idInput.value = String(nextNum).padStart(3, '0');
                 idInput.readOnly = false;
                 gradeSelect.value = '11';
                 nameInput.value = '';
@@ -1783,7 +1807,7 @@
         function saveStudentForm(e) {
             e.preventDefault();
             const editId = document.getElementById('edit-mode-id').value;
-            const id = document.getElementById('stu-id').value.trim().toUpperCase();
+            const id = normalizeStuId(document.getElementById('stu-id').value);
             const grade = document.getElementById('stu-grade').value;
             const name = document.getElementById('stu-name').value.trim();
             const phone = document.getElementById('stu-phone').value.trim();
@@ -1979,22 +2003,19 @@
         }
 
         function quickScan(id) {
-            document.getElementById('scanner-input').value = id;
+            document.getElementById('scanner-input').value = stripStuPrefix(id);
             processScan();
         }
 
         function processScan() {
             const inputEl = document.getElementById('scanner-input');
-            const code = inputEl.value.trim().toUpperCase();
+            const rawCode = inputEl.value.trim().toUpperCase();
             inputEl.value = '';
             inputEl.focus();
 
-            if (!code) return;
-            let cleanCode = code;
-            if (cleanCode.length >= 6 && cleanCode.length % 2 === 0) {
-                const half = cleanCode.slice(0, cleanCode.length / 2);
-                if (cleanCode === half + half) cleanCode = half;
-            }
+            if (!rawCode) return;
+            const cleanCode = normalizeStuId(rawCode);
+            const code = cleanCode || rawCode;
             const stu = students.find(s => s.id.toUpperCase() === cleanCode);
             const panel = document.getElementById('scan-result-panel');
 
@@ -2459,7 +2480,7 @@
             refreshAllUI();
             playBeep('success');
             showToast(`${stu.name} ගේ සියලු ගාස්තු සටහන් විය!`, 'success');
-            document.getElementById('scanner-input').value = id;
+            document.getElementById('scanner-input').value = stripStuPrefix(id);
             processScan();
         }
 
