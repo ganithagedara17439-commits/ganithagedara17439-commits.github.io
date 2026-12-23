@@ -803,6 +803,47 @@
                 <div id="timetable-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
             </div>
 
+            <!-- Full-Width Daily Change-Only Google Drive Auto-Backup Panel -->
+            <div class="lg:col-span-12 glass-panel rounded-3xl p-6 space-y-4 border border-sky-500/35">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-black text-white flex items-center gap-2">
+                            <i class="fa-brands fa-google-drive text-sky-400"></i> දෛනික ස්වයංක්‍රීය Google Drive Backup (වෙනස්කම් ඇත්නම් පමණි)
+                        </h2>
+                        <p class="text-xs text-slate-400">එක් දත්තයක් හෝ වෙනස් වී ඇත්නම් පමණක් දිනපතා සම්පූර්ණ JSON backup එකක් Google Drive <a href="https://drive.google.com/drive/folders/18EjDbsLqV8dy_aA8EadLkResdByyU5uR?usp=drive_link" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline font-bold">මෙම Backup Folder</a> එකට ස්වයංක්‍රීයව සුරකියි.</p>
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-700">
+                        <input type="checkbox" id="gdrive-backup-enabled" onchange="saveGDriveBackupConfig()" class="accent-sky-400 w-4 h-4"> සක්‍රීයයි
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                    <input type="url" id="gdrive-webapp-url" onchange="saveGDriveBackupConfig()" placeholder="Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)" class="md:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500">
+                    <input type="password" id="gdrive-secret-token" onchange="saveGDriveBackupConfig()" placeholder="Secret Key (විකල්ප / Optional)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500">
+                </div>
+
+                <div class="p-3 rounded-2xl bg-slate-950/85 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div id="gdrive-backup-status" class="text-slate-300 font-bold">තත්ත්වය: පරීක්ෂා කෙරෙමින්...</div>
+                    <div id="gdrive-change-indicator" class="px-2.5 py-1 rounded-lg bg-slate-800 text-yellow-300 font-black text-[11px]"></div>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="runGDriveDailyBackup(true)" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> දැන් Drive වෙත Backup කරන්න
+                    </button>
+                    <button type="button" onclick="downloadLocalBackupJsonFile()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-download"></i> Backup JSON බාගන්න
+                    </button>
+                    <label class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-rotate-left"></i> Backup Restore කරන්න
+                        <input type="file" accept=".json,application/json" onchange="restoreFullBackupFromFile(event)" class="hidden">
+                    </label>
+                    <button type="button" onclick="copyGDriveAppsScriptCode()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-code"></i> Apps Script කේතය Copy කරන්න
+                    </button>
+                </div>
+            </div>
+
             <!-- Full-Width 12-Month Fee Collection Summary Panel -->
             <div class="lg:col-span-12 glass-panel rounded-3xl p-6 space-y-4 border border-purple-500/30">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -5797,6 +5838,266 @@
         document.addEventListener('DOMContentLoaded', () => {
             populateActiveMonthSelect12m();
             setTimeout(renderFinance12MonthFees, 400);
+        });
+    </script>
+
+    <script>
+        // ==================== DAILY CHANGE-ONLY GOOGLE DRIVE AUTO-BACKUP & RESTORE ====================
+        const GDRIVE_BACKUP_CFG_KEY = 'ganithagedara_gdrive_backup_cfg_v1';
+        const GDRIVE_BACKUP_STATE_KEY = 'ganithagedara_gdrive_backup_state_v1';
+
+        const GDRIVE_BACKUP_KEYS = [
+            'ganithagedara_students_v3',
+            'ganithagedara_materials_v1',
+            'ganithagedara_expenses_v1',
+            'ganithagedara_timetable_v1',
+            'ganithagedara_class_fees_v1',
+            'ganithagedara_holiday_templates_v1',
+            'ganithagedara_wa_daily_sent_v1',
+            'ganithagedara_wa_queue_v1',
+            'ganithagedara_extra_classes_v1',
+            'ganithagedara_last_promoted_year',
+            'ganithagedara_wa_auto_monthly_v1',
+            'ganithagedara_wa_auto_monthly_log_v1',
+            'ganithagedara_weekly_unpaid_approval_v1',
+            'ganithagedara_weekly_unpaid_sent_v1',
+            'ganithagedara_birthday_sent_v1',
+            'ganithagedara_birthday_theme_v1'
+        ];
+
+        function loadGDriveBackupConfig() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(GDRIVE_BACKUP_CFG_KEY) || 'null');
+                if (raw && typeof raw === 'object') {
+                    return { enabled: Boolean(raw.enabled), webAppUrl: raw.webAppUrl || '', secret: raw.secret || '' };
+                }
+            } catch (e) {}
+            return { enabled: false, webAppUrl: '', secret: '' };
+        }
+        function saveGDriveBackupConfigObj(cfg) {
+            localStorage.setItem(GDRIVE_BACKUP_CFG_KEY, JSON.stringify(cfg));
+        }
+        function loadGDriveBackupState() {
+            try { return JSON.parse(localStorage.getItem(GDRIVE_BACKUP_STATE_KEY) || '{}') || {}; }
+            catch (e) { return {}; }
+        }
+        function saveGDriveBackupState(st) {
+            localStorage.setItem(GDRIVE_BACKUP_STATE_KEY, JSON.stringify(st));
+        }
+
+        function computeFastDataHash(str) {
+            let h1 = 0xdeadbeef ^ str.length;
+            let h2 = 0x41c6ce57 ^ str.length;
+            for (let i = 0; i < str.length; i++) {
+                const ch = str.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761);
+                h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16) + '-' + str.length;
+        }
+
+        function collectCompleteBackupPayload() {
+            const storageDump = {};
+            GDRIVE_BACKUP_KEYS.forEach(k => {
+                const val = localStorage.getItem(k);
+                if (val !== null) storageDump[k] = val;
+            });
+            const canonical = JSON.stringify(storageDump);
+            const dataHash = computeFastDataHash(canonical);
+            const today = new Date().toISOString().slice(0, 10);
+            return {
+                app: 'GanithaGedara Smart LMS v23',
+                schemaVersion: 1,
+                folderId: '18EjDbsLqV8dy_aA8EadLkResdByyU5uR',
+                        backupDate: today,
+                createdAt: new Date().toISOString(),
+                dataHash,
+                fileName: `GanithaGedara_Backup_${today}.json`,
+                data: storageDump
+            };
+        }
+
+        function saveGDriveBackupConfig() {
+            const cfg = {
+                enabled: Boolean(document.getElementById('gdrive-backup-enabled')?.checked),
+                webAppUrl: (document.getElementById('gdrive-webapp-url')?.value || '').trim(),
+                secret: (document.getElementById('gdrive-secret-token')?.value || '').trim()
+            };
+            saveGDriveBackupConfigObj(cfg);
+            updateGDriveBackupUI();
+            if (typeof showToast === 'function') showToast('Google Drive Backup සැකසුම් සුරකින ලදී!', 'success');
+        }
+
+        function updateGDriveBackupUI() {
+            const cfg = loadGDriveBackupConfig();
+            const st = loadGDriveBackupState();
+            const enEl = document.getElementById('gdrive-backup-enabled');
+            const urlEl = document.getElementById('gdrive-webapp-url');
+            const secEl = document.getElementById('gdrive-secret-token');
+            const statusEl = document.getElementById('gdrive-backup-status');
+            const indEl = document.getElementById('gdrive-change-indicator');
+
+            if (enEl) enEl.checked = cfg.enabled;
+            if (urlEl && document.activeElement !== urlEl) urlEl.value = cfg.webAppUrl;
+            if (secEl && document.activeElement !== secEl) secEl.value = cfg.secret;
+
+            const payload = collectCompleteBackupPayload();
+            const hasChanged = payload.dataHash !== st.lastHash;
+
+            if (statusEl) {
+                statusEl.textContent = st.lastBackupAt
+                    ? `අවසන් Backup: ${st.lastBackupAt.slice(0, 16).replace('T', ' ')}  •  ${st.lastStatus || 'SENT'} (${st.lastFileName || ''})`
+                    : 'තවමත් Google Drive Backup එකක් සිදු කර නොමැත.';
+            }
+            if (indEl) {
+                indEl.textContent = hasChanged ? '● නව වෙනස්කම් ඇත (Backup සූදානම්)' : '✓ වෙනස්කම් නැත (Skipped)';
+                indEl.className = hasChanged
+                    ? 'px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black text-[11px]'
+                    : 'px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-black text-[11px]';
+            }
+        }
+
+        async function runGDriveDailyBackup(forceManual = false) {
+            const cfg = loadGDriveBackupConfig();
+            if (!forceManual && !cfg.enabled) return false;
+            if (!cfg.webAppUrl) {
+                if (forceManual && typeof showToast === 'function') {
+                    showToast('කරුණාකර පළමුව Google Apps Script Web App URL එක ඇතුළත් කරන්න!', 'error');
+                }
+                return false;
+            }
+            const payload = collectCompleteBackupPayload();
+            const st = loadGDriveBackupState();
+            const today = payload.backupDate;
+
+            // Change-only daily rule: skip silently if nothing changed OR already backed up same hash today
+            if (!forceManual) {
+                if (payload.dataHash === st.lastHash) return false;
+                if (st.lastDate === today && st.lastHash === payload.dataHash) return false;
+            }
+
+            try {
+                const resp = await fetch(cfg.webAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS preflight on Apps Script
+                    body: JSON.stringify({
+                        secret: cfg.secret || '',
+                        fileName: payload.fileName,
+                        backupDate: today,
+                        dataHash: payload.dataHash,
+                        content: JSON.stringify(payload, null, 2)
+                    })
+                });
+                const resJson = await resp.json().catch(() => ({ ok: resp.ok }));
+                if (!resp.ok || resJson.ok === false) {
+                    throw new Error(resJson.error || `HTTP ${resp.status}`);
+                }
+                saveGDriveBackupState({
+                    lastDate: today,
+                    lastHash: payload.dataHash,
+                    lastBackupAt: new Date().toISOString(),
+                    lastStatus: 'SENT',
+                    lastFileName: payload.fileName
+                });
+                updateGDriveBackupUI();
+                if (forceManual && typeof showToast === 'function') {
+                    showToast(`Google Drive වෙත ${payload.fileName} සාර්ථකව Backup විය!`, 'success');
+                }
+                return true;
+            } catch (err) {
+                if (forceManual && typeof showToast === 'function') {
+                    showToast(`Google Drive Backup අසාර්ථකයි: ${err.message || err}`, 'error');
+                }
+                saveGDriveBackupState({
+                    ...st,
+                    lastBackupAt: new Date().toISOString(),
+                    lastStatus: 'FAILED'
+                });
+                updateGDriveBackupUI();
+                return false;
+            }
+        }
+
+        function downloadLocalBackupJsonFile() {
+            const payload = collectCompleteBackupPayload();
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = payload.fileName;
+            a.click();
+            URL.revokeObjectURL(url);
+            if (typeof showToast === 'function') showToast(`${payload.fileName} බාගත විය!`, 'success');
+        }
+
+        function restoreFullBackupFromFile(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result || '{}'));
+                    const dump = parsed && parsed.data ? parsed.data : parsed;
+                    if (!dump || typeof dump !== 'object' || !dump['ganithagedara_students_v3']) {
+                        throw new Error('වලංගු ගණිතගෙදර Backup JSON ගොනුවක් නොවේ!');
+                    }
+                    if (!confirm(`තහවුරු කිරීම:
+"${file.name}" ගොනුවෙන් සියලුම දත්ත Restore කිරීමට අවශ්‍යද?`)) return;
+                    Object.entries(dump).forEach(([k, v]) => {
+                        if (typeof v === 'string') localStorage.setItem(k, v);
+                    });
+                    alert('Backup දත්ත සාර්ථකව Restore කරන ලදී! පිටුව දැන් නැවත load වේ.');
+                    location.reload();
+                } catch (err) {
+                    if (typeof showToast === 'function') showToast(`Restore අසාර්ථකයි: ${err.message || err}`, 'error');
+                    else alert('Restore failed: ' + (err.message || err));
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function copyGDriveAppsScriptCode() {
+            const code = [
+                "const FOLDER_ID = '18EjDbsLqV8dy_aA8EadLkResdByyU5uR';",
+                "const SECRET_KEY = ''; // අවශ්‍ය නම් secret key එකක් දමන්න",
+                "function doPost(e) {",
+                "  try {",
+                "    const body = JSON.parse(e.postData.contents || '{}');",
+                "    if (SECRET_KEY && body.secret !== SECRET_KEY) {",
+                "      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Unauthorized' })).setMimeType(ContentService.MimeType.JSON);",
+                "    }",
+                "    const folder = DriveApp.getFolderById(FOLDER_ID);",
+                "    const fileName = body.fileName || ('GanithaGedara_Backup_' + new Date().toISOString().slice(0,10) + '.json');",
+                "    const existing = folder.getFilesByName(fileName);",
+                "    if (existing.hasNext()) {",
+                "      const f = existing.next();",
+                "      f.setContent(body.content || '{}');",
+                "    } else {",
+                "      folder.createFile(fileName, body.content || '{}', MimeType.PLAIN_TEXT);",
+                "    }",
+                "    return ContentService.createTextOutput(JSON.stringify({ ok: true, fileName })).setMimeType(ContentService.MimeType.JSON);",
+                "  } catch (err) {",
+                "    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);",
+                "  }",
+                "}"
+            ].join('\n');
+            navigator.clipboard?.writeText(code).then(() => {
+                if (typeof showToast === 'function') showToast('Google Apps Script කේතය Copy විය!', 'success');
+            }).catch(() => {});
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                updateGDriveBackupUI();
+                runGDriveDailyBackup(false);
+            }, 1500);
+            setInterval(() => runGDriveDailyBackup(false), 15 * 60 * 1000);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') runGDriveDailyBackup(false);
+            });
         });
     </script>
 </body>
