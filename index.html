@@ -140,7 +140,7 @@
             <div id="admin-login-wrapper" class="space-y-4">
                 <div id="demo-login-box" class="space-y-3.5">
                     <div class="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5" style="background-color:#ffffff; color:#58111c; border:2px solid #ffffff;">
-                        <input type="password" id="demo-pin-input" placeholder="Admin Password (1234)" onkeydown="if(event.key==='Enter') handleDemoLogin()" class="w-full bg-transparent text-center text-base font-bold tracking-[0.2em] focus:outline-none" style="color:#58111c;">
+                        <input type="password" id="demo-pin-input" placeholder="Admin Password" onkeydown="if(event.key==='Enter') handleDemoLogin()" class="w-full bg-transparent text-center text-base font-bold tracking-[0.2em] focus:outline-none" style="color:#58111c;">
                     </div>
                     <button type="button" onclick="handleDemoLogin()" class="w-full py-3.5 rounded-xl font-black text-sm transition cursor-pointer" style="background-color:#ffffff; color:#58111c;">
                         ඇතුල්වන්න
@@ -443,6 +443,27 @@
                 <h3 class="text-lg font-extrabold text-slate-200">ස්කෑන් කිරීමට සූදානම් (Ready to Scan)</h3>
                 <p class="text-xs text-slate-400 max-w-md mt-1">සිසුවා පන්තියට ඇතුළු වන විට කාඩ්පත ස්කෑන් කළ සැණින් දෛනික පැමිණීම සටහන් වී ගාස්තු තත්ත්වය මෙහි විශාලව දිස්වේ.</p>
             </div>
+
+            <!-- One-Click Admin Approval Card: Weekly Unpaid Parent Reminders (After 2nd Week) -->
+            <div id="weekly-unpaid-approval-banner" class="hidden lg:col-span-12 glass-panel rounded-3xl p-5 border-2 border-amber-400/70 bg-amber-950/35 shadow-2xl space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-black text-yellow-300 flex items-center gap-2">
+                            <i class="fa-solid fa-bell-concierge"></i> 2වැනි සතියෙන් පසු හිඟ ගාස්තු — Admin එක් අවසරයකින් යවන්න
+                        </h3>
+                        <p id="weekly-unpaid-approval-subtitle" class="text-xs text-amber-100/90 mt-0.5"></p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="approveAndSendAllWeeklyUnpaid()" class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow-lg flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-brands fa-whatsapp text-base"></i> Admin අවසරය දී සියලුම දෙමාපිය අංක වලට යවන්න
+                        </button>
+                        <button type="button" onclick="clearWeeklyUnpaidApprovalQueue()" class="px-3 py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">
+                            ඉවත් කරන්න
+                        </button>
+                    </div>
+                </div>
+                <div id="weekly-unpaid-approval-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-48 overflow-y-auto"></div>
+            </div>
         </section>
 
         <!-- NAVIGATION TABS -->
@@ -489,6 +510,15 @@
                         <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-3"></i>
                         <input type="text" id="search-student" oninput="renderStudentsTable()" placeholder="නම හෝ ID සොයන්න..." class="pl-8 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-yellow-400">
                     </div>
+
+                    <select id="filter-subject" onchange="renderStudentsTable()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-yellow-300 focus:outline-none cursor-pointer">
+                        <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ගණිතය">ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සංගීතය">සංගීතය</option>
+                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                    </select>
 
                     <select id="filter-grade" onchange="renderStudentsTable()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none cursor-pointer">
                         <option value="ALL">සියලුම ශ්‍රේණි (3-13)</option>
@@ -603,7 +633,15 @@
             </div>
 
             <!-- Add New Material Form -->
-            <form onsubmit="addStudyMaterial(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <form onsubmit="addStudyMaterial(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-3 p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
+                <select id="mat-subject" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
+                    <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ගණිතය">ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සංගීතය">සංගීතය</option>
+                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                </select>
                 <select id="mat-grade" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
                     <option value="ALL">සියලු ශ්‍රේණි (All)</option>
                     <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
@@ -702,6 +740,13 @@
                 <p class="text-xs text-slate-400">එක් එක් ශ්‍රේණියේ පන්ති ආරම්භ වන වේලාව අනුව ප්‍රමාද පැමිණීම් (Late Arrival) හඳුනාගනී.</p>
 
                 <form onsubmit="saveTimetableEntry(event)" class="grid grid-cols-2 gap-2">
+                    <select id="tt-subject" onchange="loadTimetableForGrade(document.getElementById('tt-grade').value)" class="col-span-2 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
+                        <option value="ගණිතය" selected>ගණිතය</option>
+                            <option value="විද්‍යාව">විද්‍යාව</option>
+                            <option value="ICT">ICT</option>
+                            <option value="සංගීතය">සංගීතය</option>
+                            <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                    </select>
                     <select id="tt-grade" onchange="loadTimetableForGrade(this.value)" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
                         <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
                         <option value="6">6 ශ්‍රේණිය</option><option value="7">7 ශ්‍රේණිය</option><option value="8">8 ශ්‍රේණිය</option>
@@ -734,12 +779,63 @@
                     </select>
                     <input type="text" id="tt-day-time" required value="සෙනසුරාදා" placeholder="දිනය (උදා: සෙනසුරාදා)" class="hidden px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
                     <input type="time" id="tt-start-time" required value="08:30" class="hidden px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-yellow-300">
+                    <div class="col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-emerald-300 mb-1"><i class="fa-brands fa-whatsapp mr-1"></i> WhatsApp Group නම</label>
+                                <input type="text" id="tt-wa-group-name" placeholder="උදා: ගණිතගෙදර 11 ශ්‍රේණිය ගණිතය" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-emerald-500/40 text-xs text-white placeholder-slate-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-emerald-300 mb-1"><i class="fa-solid fa-link mr-1"></i> WhatsApp Group Link (අනිවාර්යයි)</label>
+                                <input type="url" id="tt-wa-group-link" required placeholder="https://chat.whatsapp.com/..." class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-emerald-500/40 text-xs text-white placeholder-slate-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-300 mb-1">අවසන් වන වේලාව</label>
+                            <input type="time" id="tt-end-time" required value="10:30" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-yellow-300">
+                        </div>
+                    </div>
                     <button type="submit" class="col-span-2 px-3 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-black text-xs cursor-pointer">
-                        <i class="fa-solid fa-floppy-disk mr-1"></i> කාලසටහන සහ පොදු ගාස්තුව සුරකින්න
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> කාලසටහන, ගාස්තුව සහ WhatsApp Link සුරකින්න
                     </button>
                 </form>
 
                 <div id="timetable-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+            </div>
+
+            <!-- Full-Width 12-Month Fee Collection Summary Panel -->
+            <div class="lg:col-span-12 glass-panel rounded-3xl p-6 space-y-4 border border-purple-500/30">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-black text-white flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-check text-purple-400"></i> පසුගිය මාස 12 ගාස්තු එකතු කිරීමේ සාරාංශය
+                        </h2>
+                        <p class="text-xs text-slate-400">එක් එක් මාසයේ ගෙවූ / නොගෙවූ සිසුන් ගණන සහ මුළු ගාස්තු ආදායම.</p>
+                    </div>
+                    <select id="fin-12m-subject-filter" onchange="renderFinance12MonthFees()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
+                        <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ගණිතය">ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සංගීතය">සංගීතය</option>
+                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                    </select>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-900/90 text-slate-300 border-b border-slate-700">
+                                <th class="py-2.5 px-3 font-black">මාසය</th>
+                                <th class="py-2.5 px-3 font-black text-center">ගෙවූ සිසුන්</th>
+                                <th class="py-2.5 px-3 font-black text-center">නොගෙවූ සිසුන්</th>
+                                <th class="py-2.5 px-3 font-black text-right">එකතු වූ මුදල</th>
+                                <th class="py-2.5 px-3 font-black text-right">හිඟ මුදල</th>
+                                <th class="py-2.5 px-3 font-black text-center">ප්‍රතිශතය</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fin-12m-fees-tbody" class="divide-y divide-slate-800"></tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
@@ -779,7 +875,18 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">විෂය තෝරන්න</label>
+                            <select id="wa-hol-subject" onchange="updateHolidayPreview()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
+                                <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ගණිතය">ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සංගීතය">සංගීතය</option>
+                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-300 mb-1">ශ්‍රේණිය තෝරන්න</label>
                             <select id="wa-hol-grade" onchange="updateHolidayPreview()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-400">
@@ -827,7 +934,15 @@
                             <p class="text-xs text-slate-400">සෑම මාසයකම අවසන් දිනයේදී WhatsApp Group එකට යැවීමට පැමිණීම් ප්‍රමාණය සකසයි.</p>
                         </div>
 
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="wa-att-subject" onchange="renderMonthlyAttendanceSummary()" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
+                                <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ගණිතය">ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සංගීතය">සංගීතය</option>
+                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                            </select>
                             <select id="wa-att-grade" onchange="renderMonthlyAttendanceSummary()" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
                                 <option value="ALL">සියලුම ශ්‍රේණි (All)</option>
                                 <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
@@ -843,9 +958,77 @@
 
                         <pre id="wa-att-preview" class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-emerald-200 whitespace-pre-wrap font-sans max-h-52 overflow-y-auto leading-relaxed"></pre>
 
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button onclick="previewMonthlySummaryImage()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-image"></i> වාර්තා පින්තූරය බලන්න
+                            </button>
+                            <button onclick="downloadMonthlySummaryImage()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-download"></i> PNG බාගන්න (Logo සමඟ)
+                            </button>
+                        </div>
+
+                        <div id="wa-att-img-preview-wrap" class="hidden rounded-2xl overflow-hidden border border-yellow-400/40 bg-slate-950 p-2">
+                            <img id="wa-att-img-preview" class="w-full rounded-xl shadow-lg" alt="මාසික පැමිණීම් සාරාංශය">
+                        </div>
+
                         <button onclick="copyAndOpenMonthlySummary()" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
                             <i class="fa-solid fa-copy"></i> Copy කර WhatsApp Group වෙත යන්න
                         </button>
+
+                        <!-- Zero-Touch Monthly Auto-Dispatch Config (Last Week + 2 Hours After Class) -->
+                        <div class="pt-3 border-t border-slate-800 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-xs font-black text-yellow-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-robot"></i> ස්වයංක්‍රීය මාසික Group යැවීම (අවසාන සතියේ + පැය 2)
+                                </h3>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-200 cursor-pointer">
+                                    <input type="checkbox" id="wa-auto-monthly-enabled" onchange="saveMonthlyAutoConfig()" class="accent-emerald-400 w-4 h-4"> සක්‍රීයයි
+                                </label>
+                            </div>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                සෑම මාසයකම අවසාන සතියේ පන්තිය අවසන් වී <strong>පැය 2කට පසු</strong>, <strong>ගණිතගෙදර - වල්ගම</strong> logo පින්තූරය සමඟ අදාළ WhatsApp Group ID වෙත Webhook/API හරහා ස්වයංක්‍රීයව යවයි.
+                            </p>
+                            <div class="grid grid-cols-1 gap-2">
+                                <input type="url" id="wa-auto-webhook-url" onchange="saveMonthlyAutoConfig()" placeholder="WhatsApp Gateway Webhook URL (n8n / Green-API / UltraMsg / Evolution)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-[11px] text-white placeholder-slate-500">
+                                <input type="password" id="wa-auto-api-token" onchange="saveMonthlyAutoConfig()" placeholder="API Token / Bearer Key (අවශ්‍ය නම් පමණක්)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-[11px] text-white placeholder-slate-500">
+                            </div>
+                            <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
+                                <div class="text-[11px] font-bold text-slate-300" id="wa-auto-sg-label">තෝරාගත් විෂය & ශ්‍රේණිය සඳහා Group සැකසුම</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <input type="text" id="wa-auto-group-name" placeholder="Group නම" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white">
+                                    <input type="text" id="wa-auto-group-id" placeholder="Group ID / JID (උදා: 120363...@g.us)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white">
+                                    <input type="time" id="wa-auto-end-time" title="පන්තිය අවසන් වන වේලාව" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white">
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span id="wa-auto-next-trigger" class="text-[10px] text-emerald-300 font-bold"></span>
+                                    <div class="flex gap-1.5">
+                                        <button type="button" onclick="saveCurrentSubjGradeGroupConfig()" class="px-3 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-[11px] cursor-pointer">සුරකින්න</button>
+                                        <button type="button" onclick="testDispatchCurrentMonthlySummary()" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-black text-[11px] cursor-pointer">Test යවන්න</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="wa-auto-dispatch-log" class="text-[10px] text-slate-400 max-h-24 overflow-y-auto space-y-1"></div>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Color Birthday Greeting PNG Theme Gallery (00:00:00 Auto-Dispatch) -->
+                    <div class="glass-panel rounded-3xl p-6 space-y-3 border border-pink-500/30">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-black text-white flex items-center gap-2">
+                                    <span>🎂</span> උපන්දින සුභ පැතුම් PNG වර්ණ ආකෘති
+                                </h2>
+                                <p class="text-[11px] text-slate-400">පැය 00:00:00 ට WhatsApp Group වෙත ස්වයංක්‍රීයව යවන PNG වර්ණය තෝරන්න.</p>
+                            </div>
+                            <select id="bday-theme-select" onchange="saveBirthdayThemePref(this.value)" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-pink-500/40 text-xs font-bold text-yellow-300">
+                                <option value="AUTO">ස්වයංක්‍රීය වර්ණ මාරුව (Auto)</option>
+                                <option value="maroon_gold">රතු-දුඹුරු & රන්වන්</option>
+                                <option value="royal_blue">රාජකීය නිල් & අහස් නිල්</option>
+                                <option value="emerald_gold">පච්ච කොළ & රන්වන්</option>
+                                <option value="purple_rose">දම් & රෝස-රන්වන්</option>
+                            </select>
+                        </div>
+                        <div id="bday-theme-gallery-grid" class="grid grid-cols-2 gap-2.5"></div>
                     </div>
 
                     <!-- 2-Hour Post-Class Attendance % & Absentees List -->
@@ -857,7 +1040,16 @@
                             <p class="text-xs text-slate-400">ලියාපදිංචි සිසුන්ගේ ප්‍රතිශත පැමිණීම සහ අද නොපැමිණි සිසුන්ගේ නම් ලැයිස්තුව WhatsApp Group එකට යවයි.</p>
                         </div>
 
-                        <select id="wa-abs-grade" onchange="renderAbsenteeReport()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="wa-abs-subject" onchange="renderAbsenteeReport()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
+                                <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ගණිතය">ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සංගීතය">සංගීතය</option>
+                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                            </select>
+                            <select id="wa-abs-grade" onchange="renderAbsenteeReport()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
                             <option value="ALL">සියලුම ශ්‍රේණි (All)</option>
                             <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
                             <option value="6">6 ශ්‍රේණිය</option><option value="7">7 ශ්‍රේණිය</option><option value="8">8 ශ්‍රේණිය</option>
@@ -865,6 +1057,7 @@
                             <option value="11" selected>11 ශ්‍රේණිය (O/L)</option>
                             <option value="12">12 ශ්‍රේණිය (A/L)</option><option value="13">13 ශ්‍රේණිය (A/L)</option>
                         </select>
+                        </div>
 
                         <pre id="wa-abs-preview" class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-purple-200 whitespace-pre-wrap font-sans max-h-56 overflow-y-auto leading-relaxed"></pre>
 
@@ -984,13 +1177,23 @@
 
             <form onsubmit="saveStudentForm(event)" class="space-y-3.5">
                 <input type="hidden" id="edit-mode-id">
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-300 mb-1">සිසු ID අංකය (අංකය පමණක්)</label>
                         <div class="flex items-center rounded-xl bg-slate-900 border border-slate-700 overflow-hidden focus-within:border-yellow-400/70">
                             <span class="px-3 py-2.5 bg-yellow-400/15 border-r border-slate-700 text-yellow-400 font-mono font-black text-sm select-none shrink-0">STU</span>
                             <input type="text" id="stu-id" required inputmode="numeric" placeholder="001" class="w-full px-3 py-2.5 bg-transparent text-yellow-400 font-mono font-bold text-sm uppercase focus:outline-none">
                         </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">විෂය (Subject)</label>
+                        <select id="stu-subject" onchange="autoSetFeeByGrade(document.getElementById('stu-grade').value)" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-yellow-300 font-bold text-sm">
+                            <option value="ගණිතය" selected>ගණිතය</option>
+                            <option value="විද්‍යාව">විද්‍යාව</option>
+                            <option value="ICT">ICT</option>
+                            <option value="සංගීතය">සංගීතය</option>
+                            <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                        </select>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-300 mb-1">ශ්‍රේණිය (3 - 13)</label>
@@ -1027,6 +1230,14 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-300 mb-1">මාසික ගාස්තුව (රු.)</label>
                         <input type="number" id="stu-fee" required value="1700" oninput="updateArrearsMonthsPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-400 font-bold text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-pink-300 mb-1">🎂 උපන්දිනය (අනිවාර්යයි)</label>
+                        <input type="date" id="stu-dob" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-pink-500/50 text-white text-sm">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-emerald-300 mb-1"><i class="fa-brands fa-whatsapp mr-1"></i> සිසුවා අයත් WhatsApp කණ්ඩායමේ Link එක</label>
+                        <input type="url" id="stu-wa-group-link" placeholder="https://chat.whatsapp.com/..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/50 text-white text-sm placeholder-slate-500">
                     </div>
                     <div class="col-span-2 p-3 rounded-xl bg-amber-950/40 border border-amber-500/40 space-y-2">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1165,6 +1376,98 @@
         </div>
     </div>
 
+    <!-- ==================== SCAN ACTION POPUP MENU (FEE / ATTENDANCE -> SUBJECT & GRADE) ==================== -->
+    <div id="scan-action-modal" class="fixed inset-0 z-[130] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-6 border-2 border-yellow-400/70 space-y-4 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="scan-modal-photo-wrap" class="hidden w-12 h-12 rounded-2xl overflow-hidden border border-yellow-400/60 shrink-0 bg-slate-800">
+                        <img id="scan-modal-photo" src="" class="w-full h-full object-cover" alt="">
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span id="scan-modal-stu-id" class="px-2 py-0.5 rounded bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 font-mono font-black text-xs">STU001</span>
+                            <span id="scan-modal-fee-pill" class="px-2 py-0.5 rounded text-[10px] font-black"></span>
+                        </div>
+                        <h3 id="scan-modal-stu-name" class="text-base font-black text-white truncate mt-1">සිසුවාගේ නම</h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeScanActionModal()" class="text-slate-400 hover:text-white text-xl cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Step 1: 2 Action Choices -->
+            <div class="space-y-2">
+                <div class="text-xs font-bold text-slate-300">1. කාර්යය තෝරන්න:</div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" id="scan-choice-fee" onclick="selectScanActionChoice('FEE')" class="p-3.5 rounded-2xl border-2 border-slate-700 bg-slate-900/90 hover:border-amber-400 text-center transition cursor-pointer space-y-1">
+                        <i class="fa-solid fa-sack-dollar text-2xl text-amber-400"></i>
+                        <div class="text-xs sm:text-sm font-black text-white">ගාස්තු ගෙවීම්</div>
+                        <div class="text-[10px] text-slate-400">Fee Payment</div>
+                    </button>
+                    <button type="button" id="scan-choice-attendance" onclick="selectScanActionChoice('ATTENDANCE')" class="p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-500/20 text-center transition cursor-pointer space-y-1">
+                        <i class="fa-solid fa-calendar-check text-2xl text-emerald-400"></i>
+                        <div class="text-xs sm:text-sm font-black text-white">පන්ති පැමිණීම්</div>
+                        <div class="text-[10px] text-emerald-200">Attendance</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Subject & Grade Selection -->
+            <div class="space-y-2 pt-1">
+                <div class="text-xs font-bold text-slate-300">2. විෂය සහ ශ්‍රේණිය තෝරන්න:</div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-yellow-300 mb-1">විෂය (Subject)</label>
+                        <select id="scan-modal-subject" onchange="updateScanActionPreview()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-yellow-300 font-bold text-xs focus:outline-none focus:border-yellow-400">
+                            <option value="ගණිතය">ගණිතය</option>
+                            <option value="විද්‍යාව">විද්‍යාව</option>
+                            <option value="ICT">ICT</option>
+                            <option value="සංගීතය">සංගීතය</option>
+                            <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-blue-300 mb-1">ශ්‍රේණිය (Grade)</label>
+                        <select id="scan-modal-grade" onchange="updateScanActionPreview()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold text-xs focus:outline-none focus:border-yellow-400">
+                            <option value="3">3 ශ්‍රේණිය</option>
+                            <option value="4">4 ශ්‍රේණිය</option>
+                            <option value="5">5 ශ්‍රේණිය</option>
+                            <option value="6">6 ශ්‍රේණිය</option>
+                            <option value="7">7 ශ්‍රේණිය</option>
+                            <option value="8">8 ශ්‍රේණිය</option>
+                            <option value="9">9 ශ්‍රේණිය</option>
+                            <option value="10">10 ශ්‍රේණිය</option>
+                            <option value="11">11 ශ්‍රේණිය (O/L)</option>
+                            <option value="12">12 ශ්‍රේණිය (A/L)</option>
+                            <option value="13">13 ශ්‍රේණිය (A/L)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Attendance Mode Toggle (only shown for Attendance) -->
+            <div id="scan-modal-inout-row" class="grid grid-cols-2 gap-2">
+                <button type="button" id="scan-modal-in-btn" onclick="setScanMode('IN'); updateScanActionPreview();" class="py-2 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-300 text-xs font-black cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket mr-1"></i> පැමිණීම (Check-In)
+                </button>
+                <button type="button" id="scan-modal-out-btn" onclick="setScanMode('OUT'); updateScanActionPreview();" class="py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold cursor-pointer">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> පිටවීම (Check-Out)
+                </button>
+            </div>
+
+            <!-- Dynamic Summary Box -->
+            <div id="scan-modal-summary" class="p-3 rounded-2xl bg-slate-950/85 border border-slate-800 text-xs text-slate-200 leading-relaxed"></div>
+
+            <!-- Footer Buttons -->
+            <div class="flex items-center gap-2.5 pt-2 border-t border-slate-800">
+                <button type="button" onclick="closeScanActionModal()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">අවලංගු කරන්න</button>
+                <button type="button" id="scan-modal-confirm-btn" onclick="confirmScanActionModal()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer">
+                    තහවුරු කරන්න
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- FULL-SCREEN DUPLICATE SCAN ALERT OVERLAY -->
     <div id="duplicate-scan-overlay" class="fixed inset-0 z-[100] hidden items-center justify-center p-6 text-center cursor-pointer" onclick="closeDuplicateOverlay()">
         <div class="max-w-2xl w-full bg-slate-950/90 border-4 border-yellow-400 rounded-3xl p-8 sm:p-12 shadow-2xl space-y-5">
@@ -1186,13 +1489,97 @@
 
     <script>
         // ==================== GLOBAL STATE & CONSTANTS ====================
-        const ALL_MONTHS_ORDER = ['2026-10', '2026-11', '2026-12', '2027-01'];
-        const MONTH_SHORT_NAMES = {
-            '2026-10': 'ඔක්',
-            '2026-11': 'නොවැ',
-            '2026-12': 'දෙසැ',
-            '2027-01': 'ජන'
-        };
+        const SI_MONTH_SHORT = ['ජන','පෙබ','මාර්','අප්‍රේ','මැයි','ජූනි','ජූලි','අගෝ','සැප්','ඔක්','නොවැ','දෙසැ'];
+        const SI_MONTH_FULL = ['ජනවාරි (Jan)','පෙබරවාරි (Feb)','මාර්තු (Mar)','අප්‍රේල් (Apr)','මැයි (May)','ජූනි (Jun)','ජූලි (Jul)','අගෝස්තු (Aug)','සැප්තැම්බර් (Sep)','ඔක්තෝබර් (Oct)','නොවැම්බර් (Nov)','දෙසැම්බර් (Dec)'];
+        const LEGACY_ARREARS_START = '2026-10';
+        const ALL_MONTHS_ORDER = (() => {
+            const arr = [];
+            const now = new Date();
+            // Build past 11 months + current month (= 12 months) + next month
+            for (let offset = -11; offset <= 1; offset++) {
+                const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+                arr.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+            }
+            // Ensure legacy 2026-10..2027-01 always exist
+            ['2026-10','2026-11','2026-12','2027-01'].forEach(m => { if (!arr.includes(m)) arr.push(m); });
+            arr.sort();
+            return arr;
+        })();
+        const SUBJECTS_LIST = ['ගණිතය', 'විද්‍යාව', 'ICT', 'සංගීතය', 'ඉංග්‍රීසි'];
+        const DEFAULT_SUBJECT = 'ගණිතය';
+
+        function getStuSubject(stu) {
+            return (stu && stu.subject && SUBJECTS_LIST.includes(stu.subject)) ? stu.subject : DEFAULT_SUBJECT;
+        }
+        function makeSubjGradeKey(subject, grade) {
+            return `${subject || DEFAULT_SUBJECT}|${grade}`;
+        }
+        function getFeeForSubjGrade(subject, grade) {
+            const subj = subject || DEFAULT_SUBJECT;
+            const key = makeSubjGradeKey(subj, grade);
+            if (classFees[key] !== undefined) return Number(classFees[key]);
+            if (subj === DEFAULT_SUBJECT && classFees[String(grade)] !== undefined) return Number(classFees[String(grade)]);
+            return 0;
+        }
+        function getTimetableForSubjGrade(subject, grade) {
+            const subj = subject || DEFAULT_SUBJECT;
+            const key = makeSubjGradeKey(subj, grade);
+            if (classTimetable[key]) return classTimetable[key];
+            if (subj === DEFAULT_SUBJECT && classTimetable[String(grade)]) return classTimetable[String(grade)];
+            return null;
+        }
+        function normalizeExistingSubjects() {
+            // All previously entered / legacy records belong STRICTLY to Maths ('ගණිතය')
+            if (Array.isArray(students)) {
+                students.forEach(s => { if (!s.subject) s.subject = DEFAULT_SUBJECT; });
+            }
+            if (Array.isArray(studyMaterials)) {
+                studyMaterials.forEach(m => { if (!m.subject) m.subject = DEFAULT_SUBJECT; });
+            }
+            if (Array.isArray(expenses)) {
+                expenses.forEach(ex => { if (!ex.subject) ex.subject = DEFAULT_SUBJECT; });
+            }
+            if (Array.isArray(extraClasses)) {
+                extraClasses.forEach(x => { if (!x.subject) x.subject = DEFAULT_SUBJECT; });
+            }
+            // Migrate legacy grade-only timetable keys -> 'ගණිතය|<grade>'
+            if (classTimetable && typeof classTimetable === 'object') {
+                const nextTt = {};
+                Object.entries(classTimetable).forEach(([k, v]) => {
+                    if (String(k).includes('|')) {
+                        nextTt[k] = v;
+                    } else {
+                        const mk = makeSubjGradeKey(DEFAULT_SUBJECT, k);
+                        if (!nextTt[mk]) {
+                            nextTt[mk] = (v && typeof v === 'object')
+                                ? { ...v, subject: DEFAULT_SUBJECT, grade: String(k) }
+                                : { subject: DEFAULT_SUBJECT, grade: String(k), dayText: String(v || ''), startTime: '', label: String(v || '') };
+                        }
+                    }
+                });
+                classTimetable = nextTt;
+            }
+            // Migrate legacy grade-only fee keys -> 'ගණිතය|<grade>'
+            if (classFees && typeof classFees === 'object') {
+                const nextFees = {};
+                Object.entries(classFees).forEach(([k, v]) => {
+                    if (String(k).includes('|')) {
+                        nextFees[k] = v;
+                    } else {
+                        const mk = makeSubjGradeKey(DEFAULT_SUBJECT, k);
+                        if (nextFees[mk] === undefined) nextFees[mk] = Number(v);
+                    }
+                });
+                classFees = nextFees;
+            }
+        }
+        const MONTH_SHORT_NAMES = {};
+        const MONTH_FULL_NAMES = {};
+        ALL_MONTHS_ORDER.forEach(mk => {
+            const [y, m] = mk.split('-').map(Number);
+            MONTH_SHORT_NAMES[mk] = `${SI_MONTH_SHORT[m - 1]}`;
+            MONTH_FULL_NAMES[mk] = `${y} ${SI_MONTH_FULL[m - 1]}`;
+        });
 
         // Pure inline SVG branding powered by #gg-master-logo-svg (Graphic3.svg) — zero external PNG/JPG required
         function getGGLogoSvg(color = '#ffffff', extraStyle = 'display:block; width:100%; height:auto;') {
@@ -1244,15 +1631,15 @@
         let firebaseAuth = null;
 
         let studyMaterials = [
-            { id: 'MAT1', grade: '11', type: 'PDF', title: 'වර්ගජ සමීකරණ - සම්පූර්ණ නිබන්ධනය (PDF)', url: 'https://drive.google.com' },
-            { id: 'MAT2', grade: '10', type: 'PAPER', title: '10 ශ්‍රේණිය - 1 වාර පෙරහුරු ප්‍රශ්න පත්‍රය', url: 'https://drive.google.com' },
-            { id: 'MAT3', grade: '12', type: 'VIDEO', title: 'අවකලනය (Differentiation) - පළමු පාඩම', url: 'https://youtube.com' },
-            { id: 'MAT4', grade: 'ALL', type: 'PDF', title: 'ගණිත සූත්‍ර අත්පොත (3 - 13 ශ්‍රේණි)', url: 'https://drive.google.com' }
+            { id: 'MAT1', subject: 'ගණිතය', grade: '11', type: 'PDF', title: 'වර්ගජ සමීකරණ - සම්පූර්ණ නිබන්ධනය (PDF)', url: 'https://drive.google.com' },
+            { id: 'MAT2', subject: 'ගණිතය', grade: '10', type: 'PAPER', title: '10 ශ්‍රේණිය - 1 වාර පෙරහුරු ප්‍රශ්න පත්‍රය', url: 'https://drive.google.com' },
+            { id: 'MAT3', subject: 'ගණිතය', grade: '12', type: 'VIDEO', title: 'අවකලනය (Differentiation) - පළමු පාඩම', url: 'https://youtube.com' },
+            { id: 'MAT4', subject: 'ගණිතය', grade: 'ALL', type: 'PDF', title: 'ගණිත සූත්‍ර අත්පොත (3 - 13 ශ්‍රේණි)', url: 'https://drive.google.com' }
         ];
 
         let expenses = [
-            { id: 'EXP1', month: '2026-12', desc: 'Tute මුද්‍රණ සහ කඩදාසි වියදම්', amount: 1800 },
-            { id: 'EXP2', month: '2026-12', desc: 'විදුලි සහ අන්තර්ජාල ගාස්තු', amount: 950 }
+            { id: 'EXP1', subject: 'ගණිතය', month: '2026-12', desc: 'Tute මුද්‍රණ සහ කඩදාසි වියදම්', amount: 1800 },
+            { id: 'EXP2', subject: 'ගණිතය', month: '2026-12', desc: 'විදුලි සහ අන්තර්ජාල ගාස්තු', amount: 950 }
         ];
 
         let classTimetable = {
@@ -1402,6 +1789,7 @@
                 const savedTpls = localStorage.getItem('ganithagedara_holiday_templates_v1');
                 if (savedTpls) { try { holidayTemplates = JSON.parse(savedTpls); } catch (e) {} }
 
+                normalizeExistingSubjects();
                 refreshAllUI();
                 const gSelInit = document.getElementById('tt-grade');
                 if (gSelInit) loadTimetableForGrade(gSelInit.value);
@@ -1502,6 +1890,7 @@
             }
             if (typeof snap.soundEnabled === 'boolean') soundEnabled = snap.soundEnabled;
             if (typeof snap.autoWhatsAppEnabled === 'boolean') autoWhatsAppEnabled = snap.autoWhatsAppEnabled;
+            normalizeExistingSubjects();
             return true;
         }
 
@@ -1542,9 +1931,10 @@
             document.getElementById('student-portal-container').classList.remove('hidden');
 
             document.getElementById('sp-student-name').textContent = stu.name;
-            document.getElementById('sp-student-meta').textContent = `${stu.id} • ${stu.grade} ශ්‍රේණිය • ගණිතගෙදර - වල්ගම`;
+            document.getElementById('sp-student-meta').textContent = `${stu.id} • ${getStuSubject(stu)} • ${stu.grade} ශ්‍රේණිය • ගණිතගෙදර - වල්ගම`;
 
-            const info = getStudentFeeSummary(stu);
+            const { bucket: feeBucket, isPrimary: isPrimaryFee } = ensureSubjGradeBucket(stu, selectedSubject, selectedGrade);
+            const info = getStudentFeeSummary(stu, selectedSubject, selectedGrade);
             const isUnlocked = info.isFreeCard || info.isCurrentPaid;
             const badge = document.getElementById('sp-fee-badge');
             const lockedBanner = document.getElementById('sp-locked-banner');
@@ -1559,7 +1949,7 @@
                 lockedBanner.classList.remove('hidden');
             }
 
-            const mats = studyMaterials.filter(m => m.grade === 'ALL' || m.grade === String(stu.grade));
+            const mats = studyMaterials.filter(m => (!m.subject || m.subject === 'ALL' || m.subject === getStuSubject(stu)) && (m.grade === 'ALL' || m.grade === String(stu.grade)));
             const matGrid = document.getElementById('sp-materials-grid');
             matGrid.innerHTML = mats.length ? mats.map(m => `
                 <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3">
@@ -1609,7 +1999,7 @@
                     document.getElementById('scanner-input').focus();
                     refreshAllUI();
                 } else {
-                    showToast('වැරදි මුරපදයකි! (Default PIN: 1234)', 'error');
+                    showToast('වැරදි මුරපදයකි! කරුණාකර නැවත උත්සාහ කරන්න.', 'error');
                 }
             } catch (err) {
                 const ls = document.getElementById('login-screen');
@@ -1710,8 +2100,8 @@
 
         function autoSetFeeByGrade(grade) {
             if (document.getElementById('stu-freecard').checked) return;
-            const g = String(grade);
-            const fee = classFees[g] !== undefined ? Number(classFees[g]) : 2000;
+            const subj = document.getElementById('stu-subject')?.value || DEFAULT_SUBJECT;
+            const fee = getFeeForSubjGrade(subj, grade);
             document.getElementById('stu-fee').value = fee;
             updateArrearsMonthsPreview();
         }
@@ -1763,11 +2153,21 @@
                 editHidden.value = stu.id;
                 idInput.value = stripStuPrefix(stu.id);
                 idInput.readOnly = true;
+                const subjEl = document.getElementById('stu-subject');
+                if (subjEl) subjEl.value = getStuSubject(stu);
                 gradeSelect.value = String(stu.grade);
                 nameInput.value = stu.name;
                 phoneInput.value = stu.phone;
                 const p2 = document.getElementById('stu-phone2');
                 if (p2) p2.value = stu.phone2 || '';
+                const dobEl = document.getElementById('stu-dob');
+                if (dobEl) dobEl.value = stu.dob || '';
+                const waGrpEl = document.getElementById('stu-wa-group-link');
+                if (waGrpEl) {
+                    const ttKey = makeSubjGradeKey(getStuSubject(stu), stu.grade);
+                    const ttEntry = classTimetable[ttKey] || {};
+                    waGrpEl.value = stu.waGroupLink || ttEntry.waGroupLink || '';
+                }
                 freeCheck.checked = Boolean(stu.isFreeCard);
                 feeInput.value = stu.isFreeCard ? 0 : stu.monthlyFee;
                 feeInput.readOnly = Boolean(stu.isFreeCard);
@@ -1781,11 +2181,22 @@
                 const nextNum = students.length + 1;
                 idInput.value = String(nextNum).padStart(3, '0');
                 idInput.readOnly = false;
+                const subjEl = document.getElementById('stu-subject');
+                if (subjEl) subjEl.value = DEFAULT_SUBJECT;
                 gradeSelect.value = '11';
                 nameInput.value = '';
                 phoneInput.value = '9477';
                 const p2 = document.getElementById('stu-phone2');
                 if (p2) p2.value = '';
+                const dobEl = document.getElementById('stu-dob');
+                if (dobEl) dobEl.value = '';
+                const waGrpEl = document.getElementById('stu-wa-group-link');
+                if (waGrpEl) {
+                    const sVal = document.getElementById('stu-subject')?.value || DEFAULT_SUBJECT;
+                    const gVal = document.getElementById('stu-grade')?.value || '11';
+                    const ttEntry = classTimetable[makeSubjGradeKey(sVal, gVal)] || {};
+                    waGrpEl.value = ttEntry.waGroupLink || '';
+                }
                 freeCheck.checked = false;
                 feeInput.readOnly = false;
                 const bfEl = document.getElementById('stu-arrears-bf');
@@ -1808,6 +2219,7 @@
             e.preventDefault();
             const editId = document.getElementById('edit-mode-id').value;
             const id = normalizeStuId(document.getElementById('stu-id').value);
+            const subject = document.getElementById('stu-subject')?.value || DEFAULT_SUBJECT;
             const grade = document.getElementById('stu-grade').value;
             const name = document.getElementById('stu-name').value.trim();
             const phone = document.getElementById('stu-phone').value.trim();
@@ -1818,11 +2230,21 @@
             const photo = document.getElementById('stu-photo-data').value || '';
             const bfEl = document.getElementById('stu-arrears-bf');
             const broughtForwardArrears = isFreeCard ? 0 : Math.max(0, Number(bfEl ? bfEl.value : 0));
+            const dob = (document.getElementById('stu-dob')?.value || '').trim();
+            if (!dob) { showToast('කරුණාකර සිසුවාගේ උපන්දිනය ඇතුළත් කරන්න!', 'error'); document.getElementById('stu-dob')?.focus(); return; }
+            const waGroupLink = (document.getElementById('stu-wa-group-link')?.value || '').trim();
+            if (waGroupLink && typeof loadMonthlyAutoConfig === 'function' && typeof saveMonthlyAutoConfigObj === 'function') {
+                const key = makeSubjGradeKey(subject, grade);
+                const autoCfg = loadMonthlyAutoConfig();
+                if (!autoCfg.groupConfigs[key]) autoCfg.groupConfigs[key] = { subject, grade: String(grade), groupName: `ගණිතගෙදර - ${subject} (${grade} ශ්‍රේණිය)`, active: true };
+                if (!autoCfg.groupConfigs[key].waGroupLink) autoCfg.groupConfigs[key].waGroupLink = waGroupLink;
+                saveMonthlyAutoConfigObj(autoCfg);
+            }
 
             if (editId) {
                 const idx = students.findIndex(s => s.id === editId);
                 if (idx !== -1) {
-                    students[idx] = { ...students[idx], grade, name, phone, phone2, isFreeCard, monthlyFee, broughtForwardArrears, photo };
+                    students[idx] = { ...students[idx], subject, grade, name, phone, phone2, dob, waGroupLink, isFreeCard, monthlyFee, broughtForwardArrears, photo };
                 }
                 showToast(`${name} ගේ තොරතුරු යාවත්කාලීන විය!`, 'success');
             } else {
@@ -1830,15 +2252,23 @@
                     showToast(`මෙම ID අංකය (${id}) දැනටමත් පවතී!`, 'error');
                     return;
                 }
-                students.push({
-                    id, name, grade, phone, phone2, monthlyFee, broughtForwardArrears, isFreeCard, photo,
+                const newStuObj = {
+                    id, subject, name, grade, phone, phone2, dob, waGroupLink, monthlyFee, broughtForwardArrears, isFreeCard, photo,
                     paidMonths: [],
                     weeklyAttendance: { [currentMonth]: [false, false, false, false, false] },
                     attendanceToday: '',
                     checkOutToday: '',
                     examMarks: []
-                });
+                };
+                students.push(newStuObj);
                 showToast(`නව සිසුවා (${name}) ඇතුළත් කරන ලදී!`, 'success');
+                persistData();
+                refreshAllUI();
+                closeStudentModal();
+                if (typeof openNewStudentWelcomeModal === 'function') {
+                    setTimeout(() => openNewStudentWelcomeModal(newStuObj), 180);
+                }
+                return;
             }
 
             persistData();
@@ -1909,7 +2339,68 @@
             if (el) el.textContent = res.text;
         }
 
-        function getStudentFeeSummary(stu) {
+        function getStuPrimaryKey(stu) {
+            return makeSubjGradeKey(getStuSubject(stu), stu.grade);
+        }
+
+        function ensureSubjGradeBucket(stu, subject, grade) {
+            const subj = subject || getStuSubject(stu);
+            const grd = String(grade || stu.grade);
+            const key = makeSubjGradeKey(subj, grd);
+            const isPrimary = (key === getStuPrimaryKey(stu));
+            if (!stu.subjGradeData) stu.subjGradeData = {};
+            if (!stu.subjGradeData[key]) {
+                if (isPrimary) {
+                    stu.subjGradeData[key] = {
+                        subject: subj,
+                        grade: grd,
+                        paidMonths: Array.isArray(stu.paidMonths) ? [...stu.paidMonths] : [],
+                        weeklyAttendance: stu.weeklyAttendance ? JSON.parse(JSON.stringify(stu.weeklyAttendance)) : {},
+                        lastScanDate: stu.lastScanDate || '',
+                        attendanceToday: stu.attendanceToday || '',
+                        checkOutToday: stu.checkOutToday || '',
+                        broughtForwardArrears: Number(stu.broughtForwardArrears || 0),
+                        monthlyFee: Number(stu.monthlyFee || getFeeForSubjGrade(subj, grd) || 0)
+                    };
+                } else {
+                    stu.subjGradeData[key] = {
+                        subject: subj,
+                        grade: grd,
+                        paidMonths: [],
+                        weeklyAttendance: {},
+                        lastScanDate: '',
+                        attendanceToday: '',
+                        checkOutToday: '',
+                        broughtForwardArrears: 0,
+                        monthlyFee: Number(getFeeForSubjGrade(subj, grd) || 0)
+                    };
+                }
+            }
+            return { bucket: stu.subjGradeData[key], isPrimary, key, subject: subj, grade: grd };
+        }
+
+        function syncPrimaryBucketToLegacy(stu, bucket) {
+            stu.paidMonths = Array.isArray(bucket.paidMonths) ? [...bucket.paidMonths] : [];
+            stu.weeklyAttendance = bucket.weeklyAttendance ? JSON.parse(JSON.stringify(bucket.weeklyAttendance)) : {};
+            stu.lastScanDate = bucket.lastScanDate || '';
+            stu.attendanceToday = bucket.attendanceToday || '';
+            stu.checkOutToday = bucket.checkOutToday || '';
+            stu.broughtForwardArrears = Number(bucket.broughtForwardArrears || 0);
+        }
+
+        function getStudentMatchesSubjGrade(stu, subjectFilter, gradeFilter) {
+            const pSubj = getStuSubject(stu);
+            const pGrade = String(stu.grade);
+            const primaryMatch = (subjectFilter === 'ALL' || pSubj === subjectFilter) && (gradeFilter === 'ALL' || pGrade === String(gradeFilter));
+            if (primaryMatch) return true;
+            if (!stu.subjGradeData) return false;
+            return Object.values(stu.subjGradeData).some(b =>
+                (subjectFilter === 'ALL' || b.subject === subjectFilter) &&
+                (gradeFilter === 'ALL' || String(b.grade) === String(gradeFilter))
+            );
+        }
+
+        function getStudentFeeSummary(stu, subject = null, grade = null) {
             if (stu.isFreeCard) {
                 return {
                     isFreeCard: true,
@@ -1921,13 +2412,25 @@
                     broughtForwardMonths: 0
                 };
             }
+            const subj = subject || getStuSubject(stu);
+            const grd = String(grade || stu.grade);
+            const isPrimary = (makeSubjGradeKey(subj, grd) === getStuPrimaryKey(stu));
+            const bucket = (stu.subjGradeData && stu.subjGradeData[makeSubjGradeKey(subj, grd)]) || null;
+            const paidMonths = bucket ? (bucket.paidMonths || []) : (isPrimary ? (stu.paidMonths || []) : []);
+            const bfAmt = bucket ? Number(bucket.broughtForwardArrears || 0) : (isPrimary ? Number(stu.broughtForwardArrears || 0) : 0);
+            const mFee = bucket && Number(bucket.monthlyFee) > 0
+                ? Number(bucket.monthlyFee)
+                : (isPrimary ? Number(stu.monthlyFee || 0) : Number(getFeeForSubjGrade(subj, grd) || 0));
+
             const curIdx = ALL_MONTHS_ORDER.indexOf(currentMonth);
-            const activeRange = ALL_MONTHS_ORDER.slice(0, curIdx + 1);
-            const unpaidAll = activeRange.filter(m => !(stu.paidMonths || []).includes(m));
+            const startIdx = Math.max(0, ALL_MONTHS_ORDER.indexOf(LEGACY_ARREARS_START));
+            const activeRange = curIdx >= startIdx
+                ? ALL_MONTHS_ORDER.slice(startIdx, curIdx + 1)
+                : [currentMonth];
+            const unpaidAll = activeRange.filter(m => !paidMonths.includes(m));
             const pastUnpaid = unpaidAll.filter(m => m !== currentMonth);
-            const isCurrentPaid = (stu.paidMonths || []).includes(currentMonth);
-            const bfAmt = Number(stu.broughtForwardArrears || 0);
-            const bfCalc = calcBroughtForwardMonths(bfAmt, stu.grade, stu.monthlyFee);
+            const isCurrentPaid = paidMonths.includes(currentMonth);
+            const bfCalc = calcBroughtForwardMonths(bfAmt, grd, mFee);
             return {
                 isFreeCard: false,
                 isCurrentPaid,
@@ -1935,7 +2438,7 @@
                 totalDueMonths: unpaidAll,
                 broughtForwardAmount: bfAmt,
                 broughtForwardMonths: bfCalc.months,
-                totalDueAmount: (unpaidAll.length * Number(stu.monthlyFee || 0)) + bfAmt
+                totalDueAmount: (unpaidAll.length * mFee) + bfAmt
             };
         }
 
@@ -1978,10 +2481,10 @@
             else { inp.classList.add('hidden'); inp.value = sel.value; }
         }
 
-        function isStudentLateByTimetable(grade, nowDate = new Date(), graceMinutes = 10) {
+        function isStudentLateByTimetable(grade, nowDate = new Date(), graceMinutes = 10, subject = DEFAULT_SUBJECT) {
             if (lateSimMode === 'FORCE_LATE') return true;
             if (lateSimMode === 'ON_TIME') return false;
-            const entry = normalizeTimetableEntry(classTimetable[String(grade)]);
+            const entry = normalizeTimetableEntry(getTimetableForSubjGrade(subject, grade));
             if (!entry.startTime || !/^\d{2}:\d{2}$/.test(entry.startTime)) return false;
             const [sh, sm] = entry.startTime.split(':').map(Number);
             return (nowDate.getHours() * 60 + nowDate.getMinutes()) > (sh * 60 + sm + graceMinutes);
@@ -2003,8 +2506,123 @@
         }
 
         function quickScan(id) {
-            document.getElementById('scanner-input').value = stripStuPrefix(id);
-            processScan();
+            executeFeePaymentFromScan(stu, getStuSubject(stu), String(stu.grade));
+        }
+
+        let activeScanStuId = null;
+        let activeScanActionType = 'ATTENDANCE'; // 'ATTENDANCE' | 'FEE'
+
+        function openScanActionModal(stu) {
+            activeScanStuId = stu.id;
+            const info = getStudentFeeSummary(stu);
+            document.getElementById('scan-modal-stu-id').textContent = stu.id;
+            document.getElementById('scan-modal-stu-name').textContent = stu.name;
+            const pill = document.getElementById('scan-modal-fee-pill');
+            if (info.isFreeCard) {
+                pill.className = 'px-2 py-0.5 rounded text-[10px] font-black bg-indigo-500/25 border border-indigo-400 text-indigo-200';
+                pill.textContent = 'FREE CARD';
+            } else if (info.totalDueAmount === 0) {
+                pill.className = 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-500/25 border border-emerald-400 text-emerald-200';
+                pill.textContent = 'PAID';
+            } else {
+                pill.className = 'px-2 py-0.5 rounded text-[10px] font-black bg-red-500/25 border border-red-400 text-red-200';
+                pill.textContent = `හිඟ: රු. ${info.totalDueAmount.toLocaleString()}`;
+            }
+
+            const pWrap = document.getElementById('scan-modal-photo-wrap');
+            const pImg = document.getElementById('scan-modal-photo');
+            if (stu.photo) { pImg.src = stu.photo; pWrap.classList.remove('hidden'); }
+            else { pImg.src = ''; pWrap.classList.add('hidden'); }
+
+            document.getElementById('scan-modal-subject').value = getStuSubject(stu);
+            document.getElementById('scan-modal-grade').value = String(stu.grade);
+            selectScanActionChoice('ATTENDANCE');
+
+            const modal = document.getElementById('scan-action-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScanActionModal() {
+            const modal = document.getElementById('scan-action-modal');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+            activeScanStuId = null;
+            document.getElementById('scanner-input')?.focus();
+        }
+
+        function selectScanActionChoice(choice) {
+            activeScanActionType = choice;
+            const feeBtn = document.getElementById('scan-choice-fee');
+            const attBtn = document.getElementById('scan-choice-attendance');
+            const inoutRow = document.getElementById('scan-modal-inout-row');
+            const confirmBtn = document.getElementById('scan-modal-confirm-btn');
+
+            if (choice === 'FEE') {
+                feeBtn.className = 'p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-500/20 text-center transition cursor-pointer space-y-1 shadow-lg';
+                attBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-700 bg-slate-900/90 hover:border-emerald-400 text-center transition cursor-pointer space-y-1';
+                inoutRow.classList.add('hidden');
+                confirmBtn.className = 'flex-1 py-3 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer';
+                confirmBtn.innerHTML = '<i class="fa-solid fa-check-double mr-1"></i> ගාස්තු ගෙවීම සටහන් කරන්න';
+            } else {
+                attBtn.className = 'p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-500/20 text-center transition cursor-pointer space-y-1 shadow-lg';
+                feeBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-700 bg-slate-900/90 hover:border-amber-400 text-center transition cursor-pointer space-y-1';
+                inoutRow.classList.remove('hidden');
+                confirmBtn.className = 'flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer';
+                confirmBtn.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i> පැමිණීම සටහන් කරන්න';
+            }
+            updateScanActionPreview();
+        }
+
+        function updateScanActionPreview() {
+            const stu = students.find(s => s.id === activeScanStuId);
+            if (!stu) return;
+            const subj = document.getElementById('scan-modal-subject').value;
+            const grade = document.getElementById('scan-modal-grade').value;
+            const info = getStudentFeeSummary(stu);
+            const sumEl = document.getElementById('scan-modal-summary');
+
+            const inBtn = document.getElementById('scan-modal-in-btn');
+            const outBtn = document.getElementById('scan-modal-out-btn');
+            if (inBtn && outBtn) {
+                if (scanMode === 'IN') {
+                    inBtn.className = 'py-2 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-300 text-xs font-black cursor-pointer';
+                    outBtn.className = 'py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold cursor-pointer';
+                } else {
+                    outBtn.className = 'py-2 rounded-xl bg-blue-500/25 border border-blue-400 text-blue-300 text-xs font-black cursor-pointer';
+                    inBtn.className = 'py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold cursor-pointer';
+                }
+            }
+
+            if (activeScanActionType === 'FEE') {
+                const classFee = getFeeForSubjGrade(subj, grade) || Number(stu.monthlyFee || 0);
+                if (info.isFreeCard) {
+                    sumEl.innerHTML = `<div class="text-indigo-300 font-bold"><i class="fa-solid fa-star text-yellow-400 mr-1"></i> Free Card සිසුවෙකි — ${subj} (${grade} ශ්‍රේණිය) සඳහා ගාස්තු අය නොකෙරේ.</div>`;
+                } else if (info.totalDueAmount === 0) {
+                    sumEl.innerHTML = `<div class="text-emerald-300 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> ${subj} (${grade} ශ්‍රේණිය) — මෙම මාසයේ ගාස්තු දැනටමත් ගෙවා ඇත!</div><div class="text-[11px] text-slate-400 mt-1">මාසික ගාස්තුව: රු. ${classFee.toLocaleString()}</div>`;
+                } else {
+                    const dueNames = info.totalDueMonths.map(m => MONTH_SHORT_NAMES[m] || m).join(', ');
+                    sumEl.innerHTML = `<div class="text-amber-300 font-bold"><i class="fa-solid fa-sack-dollar mr-1"></i> ${subj} • ${grade} ශ්‍රේණිය</div><div class="text-[11px] text-slate-200 mt-1">හිඟ මාස: <span class="font-bold text-yellow-300">${dueNames}</span> • මුළු හිඟ මුදල: <span class="font-black text-emerald-400">රු. ${info.totalDueAmount.toLocaleString()}</span></div>`;
+                }
+            } else {
+                const tt = normalizeTimetableEntry(getTimetableForSubjGrade(subj, grade));
+                const modeLabel = scanMode === 'OUT' ? 'පිටවීම (Check-Out)' : 'පැමිණීම (Check-In)';
+                sumEl.innerHTML = `<div class="text-emerald-300 font-bold"><i class="fa-solid fa-calendar-check mr-1"></i> ${modeLabel}: ${subj} • ${grade} ශ්‍රේණිය</div><div class="text-[11px] text-slate-400 mt-1">කාලසටහන: ${tt.label || 'සටහන් කර නැත'}</div>`;
+            }
+        }
+
+        function confirmScanActionModal() {
+            const stu = students.find(s => s.id === activeScanStuId);
+            if (!stu) { closeScanActionModal(); return; }
+            const selectedSubject = document.getElementById('scan-modal-subject').value;
+            const selectedGrade = document.getElementById('scan-modal-grade').value;
+            const actionType = activeScanActionType;
+            closeScanActionModal();
+
+            if (actionType === 'FEE') {
+                executeFeePaymentFromScan(stu, selectedSubject, selectedGrade);
+            } else {
+                executeAttendanceScan(stu, selectedSubject, selectedGrade);
+            }
         }
 
         function processScan() {
@@ -2030,10 +2648,71 @@
                 return;
             }
 
+            // Open Popup Menu (Fee Payment / Attendance -> Subject & Grade)
+            openScanActionModal(stu);
+        }
+
+        function executeFeePaymentFromScan(stu, selectedSubject, selectedGrade) {
+            const panel = document.getElementById('scan-result-panel');
+            const info = getStudentFeeSummary(stu);
+            if (info.isFreeCard) {
+                playBeep('success');
+                panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-indigo-950/75 border-2 border-indigo-400 shadow-2xl';
+                panel.innerHTML = `
+                    <span class="px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400 text-indigo-200 text-xs font-black mb-2">
+                        <i class="fa-solid fa-star text-yellow-400 mr-1"></i> FREE CARD • ${selectedSubject} (${selectedGrade} ශ්‍රේණිය)
+                    </span>
+                    <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
+                    <p class="text-sm font-bold text-indigo-300 mt-1">${stu.id} • ගාස්තු අය නොකෙරේ</p>
+                `;
+                return;
+            }
+
+            const paidBefore = info.totalDueAmount;
+            const curIdx = ALL_MONTHS_ORDER.indexOf(currentMonth);
+            const activeRange = ALL_MONTHS_ORDER.slice(0, curIdx + 1);
+            if (!Array.isArray(feeBucket.paidMonths)) feeBucket.paidMonths = [];
+            activeRange.forEach(m => { if (!feeBucket.paidMonths.includes(m)) feeBucket.paidMonths.push(m); });
+            feeBucket.broughtForwardArrears = 0;
+            if (isPrimaryFee) syncPrimaryBucketToLegacy(stu, feeBucket);
+            stu.lastFeeSubject = selectedSubject;
+            stu.lastFeeGrade = selectedGrade;
+            persistData();
+            refreshAllUI();
+            playBeep('success');
+
+            if (paidBefore > 0) {
+                showToast(`${stu.name} — ${selectedSubject} (${selectedGrade} ශ්‍රේණිය) ගාස්තු රු. ${paidBefore.toLocaleString()} සටහන් විය!`, 'success');
+            } else {
+                showToast(`${stu.name} ගේ ${selectedSubject} (${selectedGrade} ශ්‍රේණිය) ගාස්තු දැනටමත් ගෙවා ඇත!`, 'info');
+            }
+
+            panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-emerald-950/80 border-2 border-emerald-400 shadow-2xl';
+            panel.innerHTML = `
+                <span class="px-3 py-1 rounded-full bg-emerald-500/30 border border-emerald-400 text-emerald-200 text-xs font-black mb-2">
+                    <i class="fa-solid fa-sack-dollar mr-1"></i> ගාස්තු ගෙවීම සාර්ථකයි (PAID)
+                </span>
+                ${stu.photo ? `<img src="${stu.photo}" class="w-20 h-20 rounded-2xl object-cover border-2 border-emerald-400 shadow-lg mb-2" alt="">` : ''}
+                <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
+                <p class="text-sm font-bold text-emerald-300 mt-0.5">${stu.id} • ${selectedSubject} • ${selectedGrade} ශ්‍රේණිය</p>
+                <div class="mt-3 px-5 py-2 rounded-2xl bg-black/35 border border-emerald-400/40 text-xs text-emerald-200">
+                    ${paidBefore > 0 ? `ලැබුණු මුදල: <span class="font-black text-yellow-400 text-base">රු. ${paidBefore.toLocaleString()}</span>` : 'මෙම මාසයේ ගාස්තු දැනටමත් පියවා ඇත.'}
+                </div>
+                <button onclick="sendWhatsAppReceipt('${stu.id}')" class="mt-4 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-brands fa-whatsapp text-base"></i> ගාස්තු රිසිට්පත WhatsApp කරන්න
+                </button>
+            `;
+        }
+
+        function executeAttendanceScan(stu, selectedSubject, selectedGrade) {
+            const panel = document.getElementById('scan-result-panel');
             const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
+            const { bucket: attBucket, isPrimary: isPrimaryAtt } = ensureSubjGradeBucket(stu, selectedSubject, selectedGrade);
+
             if (scanMode === 'OUT') {
-                stu.checkOutToday = nowTime;
+                attBucket.checkOutToday = nowTime;
+                if (isPrimaryAtt) syncPrimaryBucketToLegacy(stu, attBucket);
                 persistData();
                 refreshAllUI();
                 playBeep('success');
@@ -2043,7 +2722,7 @@
                         <i class="fa-solid fa-person-walking-arrow-right mr-1"></i> පන්තියෙන් පිටත් විය (CHECK-OUT) • ${nowTime}
                     </span>
                     <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
-                    <p class="text-sm font-bold text-blue-300 mt-0.5">${stu.id} • ${stu.grade} ශ්‍රේණිය</p>
+                    <p class="text-sm font-bold text-blue-300 mt-0.5">${stu.id} • ${selectedSubject} • ${selectedGrade} ශ්‍රේණිය</p>
                     <button onclick="sendWhatsAppCheckOut('${stu.id}', '${nowTime}')" class="mt-4 px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-brands fa-whatsapp text-base"></i> ආරක්ෂිතව පන්තියෙන් පිටවූ බව දෙමාපියන්ට යවන්න
                     </button>
@@ -2052,24 +2731,26 @@
             }
 
             const todayIso = new Date().toISOString().slice(0, 10);
-            if (stu.lastScanDate === todayIso || Boolean(stu.attendanceToday)) {
+            if (attBucket.lastScanDate === todayIso || Boolean(attBucket.attendanceToday)) {
                 playBeep('siren');
                 showDuplicateScanAlert(stu);
                 return;
             }
-            stu.lastScanDate = todayIso;
-            stu.attendanceToday = nowTime;
-            const isLate = isStudentLateByTimetable(stu.grade, new Date(), 10);
-
-            if (!stu.weeklyAttendance) stu.weeklyAttendance = {};
-            if (!stu.weeklyAttendance[currentMonth]) stu.weeklyAttendance[currentMonth] = [false, false, false, false, false];
+            attBucket.lastScanDate = todayIso;
+            attBucket.attendanceToday = nowTime;
+            if (!attBucket.weeklyAttendance) attBucket.weeklyAttendance = {};
+            if (!attBucket.weeklyAttendance[currentMonth]) attBucket.weeklyAttendance[currentMonth] = [false, false, false, false, false];
             const weekIdx = Math.min(4, Math.floor((new Date().getDate() - 1) / 7));
-            stu.weeklyAttendance[currentMonth][weekIdx] = true;
+            attBucket.weeklyAttendance[currentMonth][weekIdx] = true;
+            if (isPrimaryAtt) syncPrimaryBucketToLegacy(stu, attBucket);
+            stu.lastAttSubject = selectedSubject;
+            stu.lastAttGrade = selectedGrade;
+            const isLate = isStudentLateByTimetable(selectedGrade, new Date(), 10, selectedSubject);
 
             persistData();
             refreshAllUI();
 
-            const info = getStudentFeeSummary(stu);
+            const info = getStudentFeeSummary(stu, selectedSubject, selectedGrade);
             const lateBadgeHtml = isLate ? `<span class="ml-2 px-2.5 py-0.5 rounded-full bg-amber-500/30 border border-amber-400 text-amber-200 text-[11px] font-black"><i class="fa-solid fa-clock"></i> ප්‍රමාද පැමිණීමක් (LATE)</span>` : '';
 
             if (info.isFreeCard) {
@@ -2077,7 +2758,8 @@
                 if (autoWhatsAppEnabled && !autoWhatsAppSentToday['ARR_' + stu.id]) {
                     autoWhatsAppSentToday['ARR_' + stu.id] = true;
                     setTimeout(() => {
-                        dispatchToStudentNumbers(stu, 'ARRIVAL', `දරුවා ආරක්ෂිතව ගණිතගෙදර පන්තියට සහභාගී වී සිටියි. 😊🎉\n(${stu.name} • ${stu.grade} ශ්‍රේණිය • ${nowTime})`);
+                        dispatchToStudentNumbers(stu, 'ARRIVAL', `දරුවා ආරක්ෂිතව ගණිතගෙදර (${selectedSubject} - ${selectedGrade} ශ්‍රේණිය) පන්තියට සහභාගී වී සිටියි. 😊🎉
+(${stu.name} • ${nowTime})`);
                     }, 300);
                 }
                 panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-indigo-950/75 border-2 border-indigo-400 shadow-2xl';
@@ -2090,7 +2772,7 @@
                     </div>
                     ${stu.photo ? `<img src="${stu.photo}" class="w-20 h-20 rounded-2xl object-cover border-2 border-indigo-400 shadow-lg mb-2" alt="">` : ''}
                     <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
-                    <p class="text-sm font-bold text-indigo-300 mt-0.5">${stu.id} • ${stu.grade} ශ්‍රේණිය</p>
+                    <p class="text-sm font-bold text-indigo-300 mt-0.5">${stu.id} • ${selectedSubject} • ${selectedGrade} ශ්‍රේණිය</p>
                     <div class="mt-4 px-5 py-2.5 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-bold">
                         නොමිලේ පන්ති පැමිණෙන සිසුවෙකි (පන්ති ගාස්තු අය නොකෙරේ)
                     </div>
@@ -2106,7 +2788,8 @@
                 if (autoWhatsAppEnabled && !autoWhatsAppSentToday['ARR_' + stu.id]) {
                     autoWhatsAppSentToday['ARR_' + stu.id] = true;
                     setTimeout(() => {
-                        dispatchToStudentNumbers(stu, 'ARRIVAL', `දරුවා ආරක්ෂිතව ගණිතගෙදර පන්තියට සහභාගී වී සිටියි. 😊🎉\n(${stu.name} • ${stu.grade} ශ්‍රේණිය • ${nowTime})`);
+                        dispatchToStudentNumbers(stu, 'ARRIVAL', `දරුවා ආරක්ෂිතව ගණිතගෙදර (${selectedSubject} - ${selectedGrade} ශ්‍රේණිය) පන්තියට සහභාගී වී සිටියි. 😊🎉
+(${stu.name} • ${nowTime})`);
                     }, 300);
                 }
                 panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-emerald-950/75 border-2 border-emerald-400 shadow-2xl';
@@ -2119,7 +2802,7 @@
                     </div>
                     ${stu.photo ? `<img src="${stu.photo}" class="w-20 h-20 rounded-2xl object-cover border-2 border-emerald-400 shadow-lg mb-2" alt="">` : ''}
                     <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
-                    <p class="text-sm font-bold text-emerald-300 mt-0.5">${stu.id} • ${stu.grade} ශ්‍රේණිය</p>
+                    <p class="text-sm font-bold text-emerald-300 mt-0.5">${stu.id} • ${selectedSubject} • ${selectedGrade} ශ්‍රේණිය</p>
                     <div class="mt-4 flex flex-wrap justify-center gap-2">
                         <button onclick="sendWhatsAppArrival('${stu.id}', '${nowTime}', '${stu.phone}')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-brands fa-whatsapp text-base"></i> පැමිණීම දන්වන්න (අංක 1)
@@ -2136,24 +2819,15 @@
                 if (autoWhatsAppEnabled && !autoWhatsAppSentToday['ARR_' + stu.id]) {
                     autoWhatsAppSentToday['ARR_' + stu.id] = true;
                     setTimeout(() => {
-                        dispatchToStudentNumbers(stu, 'ARRIVAL', `දරුවා ආරක්ෂිතව ගණිතගෙදර පන්තියට සහභාගී වී සිටියි. 😊🎉\n(${stu.name} • ${stu.grade} ශ්‍රේණිය • ${nowTime})`);
+                        dispatchToStudentNumbers(stu, 'ARRIVAL', `දරුවා ආරක්ෂිතව ගණිතගෙදර (${selectedSubject} - ${selectedGrade} ශ්‍රේණිය) පන්තියට සහභාගී වී සිටියි. 😊🎉
+(${stu.name} • ${nowTime})`);
                     }, 200);
                 }
-                const isPast2nd = isPastSecondWeek();
-                const isOnlyCurrentUnpaid = !info.isCurrentPaid && info.pastUnpaidMonths.length === 0;
-                const autoTriggered = autoWhatsAppEnabled && isPast2nd && !autoWhatsAppSentToday[stu.id];
-                if (autoTriggered) {
-                    autoWhatsAppSentToday[stu.id] = true;
-                    setTimeout(() => {
-                        if (isOnlyCurrentUnpaid) {
-                            sendWhatsAppSecondWeekOnlyCurrentUnpaid(stu.id, stu.phone);
-                            if (stu.phone2) setTimeout(() => sendWhatsAppSecondWeekOnlyCurrentUnpaid(stu.id, stu.phone2), 800);
-                        } else {
-                            sendWhatsAppMultiMonthArrears(stu.id, stu.phone);
-                            if (stu.phone2) setTimeout(() => sendWhatsAppMultiMonthArrears(stu.id, stu.phone2), 800);
-                        }
-                    }, 400);
-                }
+                const isPast2nd = isPastSecondWeek() || weekIdx >= 2;
+                const queuedForApproval = isPast2nd && typeof enqueueWeeklyUnpaidReminder === 'function'
+                    ? enqueueWeeklyUnpaidReminder(stu, selectedSubject, selectedGrade, currentMonth, weekIdx, info)
+                    : false;
+                const autoTriggered = queuedForApproval;
 
                 panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-red-950/80 border-2 border-red-500 shadow-2xl';
                 panel.innerHTML = `
@@ -2165,12 +2839,12 @@
                     </div>
                     ${stu.photo ? `<img src="${stu.photo}" class="w-20 h-20 rounded-2xl object-cover border-2 border-red-400 shadow-lg mb-2" alt="">` : ''}
                     <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
-                    <p class="text-sm font-bold text-red-200 mt-0.5">${stu.id} • ${stu.grade} ශ්‍රේණිය</p>
+                    <p class="text-sm font-bold text-red-200 mt-0.5">${stu.id} • ${selectedSubject} • ${selectedGrade} ශ්‍රේණිය</p>
                     <div class="mt-3 px-4 py-2 rounded-2xl bg-black/40 border border-red-400/40">
                         <div class="text-xs text-red-200">හිඟ මාස: <span class="font-black text-yellow-300">${info.totalDueMonths.map(m => MONTH_SHORT_NAMES[m] || m).join(', ')}</span></div>
                         <div class="text-xl font-black text-yellow-400">මුළු හිඟ මුදල: රු. ${info.totalDueAmount.toLocaleString()}</div>
                     </div>
-                    ${autoTriggered ? `<div class="mt-2 text-[11px] font-bold text-emerald-300"><i class="fa-brands fa-whatsapp"></i> 2වැනි සතිය පසුවී ඇති බැවින් ස්වයංක්‍රීය WhatsApp පණිවිඩය විවෘත විය!</div>` : ''}
+                    ${autoTriggered ? `<div class="mt-2 text-[11px] font-bold text-yellow-300"><i class="fa-solid fa-bell-concierge mr-1"></i> 2වැනි සතිය පසුවී ඇති බැවින් මෙම සතියේ (සති ${weekIdx + 1}) Admin එක් අවසර පෝලිමට දෙමාපිය අංක එක් කරන ලදී!</div>` : ''}
                     <div class="mt-4 flex flex-wrap justify-center gap-2.5">
                         <button onclick="markStudentPaidAll('${stu.id}')" class="px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow-lg flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-check-double"></i> සියලු හිඟ ගාස්තු ලබා ගන්න (Pay All)
@@ -2532,18 +3206,21 @@
         function renderStudentsTable() {
             const tbody = document.getElementById('students-tbody');
             const query = document.getElementById('search-student').value.trim().toLowerCase();
+            const subjectFilter = document.getElementById('filter-subject')?.value || 'ALL';
             const gradeFilter = document.getElementById('filter-grade').value;
             const feeFilter = document.getElementById('filter-fee-status').value;
 
             const filtered = students.filter(stu => {
-                const matchQuery = stu.name.toLowerCase().includes(query) || stu.id.toLowerCase().includes(query);
+                const stuSubj = getStuSubject(stu);
+                const matchQuery = stu.name.toLowerCase().includes(query) || stu.id.toLowerCase().includes(query) || stuSubj.toLowerCase().includes(query);
+                const matchSubject = subjectFilter === 'ALL' || stuSubj === subjectFilter;
                 const matchGrade = gradeFilter === 'ALL' || String(stu.grade) === gradeFilter;
                 const info = getStudentFeeSummary(stu);
                 let matchFee = true;
                 if (feeFilter === 'PAID') matchFee = !info.isFreeCard && info.totalDueAmount === 0;
                 if (feeFilter === 'UNPAID') matchFee = !info.isFreeCard && info.totalDueAmount > 0;
                 if (feeFilter === 'FREECARD') matchFee = info.isFreeCard;
-                return matchQuery && matchGrade && matchFee;
+                return matchQuery && matchSubject && matchGrade && matchFee;
             });
 
             if (filtered.length === 0) {
@@ -2579,13 +3256,14 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-300 border border-blue-400/30 text-xs font-bold">${stu.grade} ශ්‍රේණිය</span></td>
+                        <td class="py-3.5 px-4"><span class="px-2 py-0.5 mr-1 rounded-lg bg-yellow-400/15 text-yellow-300 border border-yellow-400/30 text-[11px] font-bold">${getStuSubject(stu)}</span><span class="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-300 border border-blue-400/30 text-xs font-bold">${stu.grade} ශ්‍රේණිය</span></td>
                         <td class="py-3.5 px-4 font-bold text-slate-200 text-xs">${stu.isFreeCard ? '<span class="text-indigo-300">රු. 0 (Free)</span>' : `රු. ${Number(stu.monthlyFee).toLocaleString()}`}</td>
                         <td class="py-3.5 px-4">${badgeHtml}</td>
                         <td class="py-3.5 px-4 text-xs">${stu.attendanceToday ? `<span class="text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${stu.attendanceToday}</span>` : `<span class="text-slate-500">පැමිණ නැත</span>`}</td>
                         <td class="py-3.5 px-4 text-right">
                             <div class="inline-flex items-center gap-1.5">
                                 ${!info.isFreeCard && info.totalDueAmount > 0 ? `<button onclick="markStudentPaidAll('${stu.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] cursor-pointer" title="ගාස්තු ලබා ගන්න">Pay</button>` : ''}
+                                <button onclick="openFeeHistory12mModal('${stu.id}')" class="px-2 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-200 font-bold text-[10px] cursor-pointer" title="පසුගිය මාස 12 ගාස්තු"><i class="fa-solid fa-calendar-days mr-0.5"></i>12 මාස</button>
                                 <button onclick="openIdCardModal('${stu.id}')" class="p-2 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 text-xs cursor-pointer" title="Smart ID Card"><i class="fa-solid fa-id-card"></i></button>
                                 <button onclick="openStudentModal('${stu.id}')" class="p-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs cursor-pointer" title="තොරතුරු වෙනස් කරන්න"><i class="fa-solid fa-user-pen"></i></button>
                                 <button onclick="deleteStudent('${stu.id}')" class="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 text-xs cursor-pointer" title="ඉවත් කරන්න"><i class="fa-solid fa-trash"></i></button>
@@ -2652,6 +3330,7 @@
             e.preventDefault();
             studyMaterials.unshift({
                 id: 'MAT' + Date.now(),
+                subject: document.getElementById('mat-subject')?.value || 'ALL',
                 grade: document.getElementById('mat-grade').value,
                 type: document.getElementById('mat-type').value,
                 title: document.getElementById('mat-title').value.trim(),
@@ -2677,7 +3356,7 @@
                 <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-3">
                     <div>
                         <div class="flex items-center justify-between">
-                            <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-300 text-[10px] font-black">${m.type} • ${m.grade === 'ALL' ? 'සියලු ශ්‍රේණි' : m.grade + ' ශ්‍රේණිය'}</span>
+                            <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-300 text-[10px] font-black">${m.type} • ${(!m.subject || m.subject === 'ALL') ? 'සියලු විෂයන්' : m.subject} • ${m.grade === 'ALL' ? 'සියලු ශ්‍රේණි' : m.grade + ' ශ්‍රේණිය'}</span>
                             <button onclick="deleteStudyMaterial('${m.id}')" class="text-red-400 hover:text-red-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                         </div>
                         <h4 class="text-sm font-bold text-white mt-2">${m.title}</h4>
@@ -2752,7 +3431,9 @@
 
         function saveTimetableEntry(e) {
             e.preventDefault();
+            const subj = document.getElementById('tt-subject')?.value || DEFAULT_SUBJECT;
             const g = document.getElementById('tt-grade').value;
+            const key = makeSubjGradeKey(subj, g);
             const daySel = document.getElementById('tt-day-select');
             const timeSel = document.getElementById('tt-time-preset');
             const dayInp = document.getElementById('tt-day-time');
@@ -2765,31 +3446,76 @@
 
             if (!dt) { showToast('කරුණාකර දිනය තෝරන්න හෝ ඇතුළත් කරන්න!', 'error'); return; }
 
+            const waGroupName = (document.getElementById('tt-wa-group-name')?.value || '').trim() || `ගණිතගෙදර - ${subj} (${g} ශ්‍රේණිය)`;
+            const waGroupLink = (document.getElementById('tt-wa-group-link')?.value || '').trim();
+            const endTime = (document.getElementById('tt-end-time')?.value || '').trim() || '10:30';
+            if (!waGroupLink || !/^https?:\/\//i.test(waGroupLink)) {
+                showToast('කරුණාකර වලංගු WhatsApp Group Link එකක් (https://chat.whatsapp.com/...) ඇතුළත් කරන්න!', 'error');
+                document.getElementById('tt-wa-group-link')?.focus();
+                return;
+            }
+
             const normalized = normalizeTimetableEntry({ dayText: dt, startTime });
-            classTimetable[g] = { dayText: dt, startTime, label: normalized.label };
+            classTimetable[key] = {
+                subject: subj,
+                grade: String(g),
+                dayText: dt,
+                startTime,
+                endTime,
+                waGroupName,
+                waGroupLink,
+                label: normalized.label
+            };
             if (!isNaN(feeVal) && feeVal >= 0) {
-                classFees[g] = feeVal;
-                students.forEach(s => { if (String(s.grade) === String(g) && !s.isFreeCard) s.monthlyFee = feeVal; });
+                classFees[key] = feeVal;
+                students.forEach(s => { if (getStuSubject(s) === subj && String(s.grade) === String(g) && !s.isFreeCard) s.monthlyFee = feeVal; });
+            }
+            // Automatically sync this class's WhatsApp Group Link & End Time into the zero-touch monthly scheduler
+            if (typeof loadMonthlyAutoConfig === 'function' && typeof saveMonthlyAutoConfigObj === 'function') {
+                const autoCfg = loadMonthlyAutoConfig();
+                const prev = autoCfg.groupConfigs[key] || {};
+                autoCfg.groupConfigs[key] = {
+                    ...prev,
+                    subject: subj,
+                    grade: String(g),
+                    groupName: waGroupName || prev.groupName || `ගණිතගෙදර - ${subj} (${g} ශ්‍රේණිය)`,
+                    groupId: prev.groupId || '',
+                    waGroupLink,
+                    endTime,
+                    active: true
+                };
+                saveMonthlyAutoConfigObj(autoCfg);
+                if (typeof syncMonthlyAutoUI === 'function') syncMonthlyAutoUI();
             }
             persistData();
             refreshAllUI();
-            showToast(`${g} ශ්‍රේණියේ කාලසටහන (${normalized.label}) සහ පොදු ගාස්තුව සුරකින ලදී!`, 'success');
+            showToast(`${subj} • ${g} ශ්‍රේණියේ කාලසටහන, ගාස්තුව සහ WhatsApp Group Link සුරකින ලදී!`, 'success');
         }
 
         function loadTimetableForGrade(grade) {
+            const subj = document.getElementById('tt-subject')?.value || DEFAULT_SUBJECT;
             const g = String(grade);
             const feeEl = document.getElementById('tt-fee');
-            if (feeEl && classFees[g] !== undefined) feeEl.value = classFees[g];
-            const entry = classTimetable[g];
+            if (feeEl) feeEl.value = getFeeForSubjGrade(subj, g);
+            const entry = getTimetableForSubjGrade(subj, g);
             const daySel = document.getElementById('tt-day-select');
             const dayInp = document.getElementById('tt-day-time');
             const timeSel = document.getElementById('tt-time-preset');
             const timeInp = document.getElementById('tt-start-time');
+            const waNameEl = document.getElementById('tt-wa-group-name');
+            const waLinkEl = document.getElementById('tt-wa-group-link');
+            const endTimeEl = document.getElementById('tt-end-time');
             if (!entry) {
                 if (daySel && dayInp) { daySel.value = 'සෙනසුරාදා'; dayInp.classList.add('hidden'); dayInp.value = 'සෙනසුරාදා'; }
                 if (timeSel && timeInp) { timeSel.value = '08:30'; timeInp.classList.add('hidden'); timeInp.value = '08:30'; }
+                if (waNameEl) waNameEl.value = '';
+                if (waLinkEl) waLinkEl.value = '';
+                if (endTimeEl) endTimeEl.value = '10:30';
                 return;
             }
+            if (waNameEl) waNameEl.value = (entry && entry.waGroupName) ? entry.waGroupName : '';
+            if (waLinkEl) waLinkEl.value = (entry && entry.waGroupLink) ? entry.waGroupLink : '';
+            if (endTimeEl) endTimeEl.value = (entry && entry.endTime) ? entry.endTime : '10:30';
             const norm = normalizeTimetableEntry(entry);
             const knownDays = ['සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා','ඉරිදා'];
             if (daySel && dayInp) {
@@ -2803,21 +3529,23 @@
             }
         }
 
-        function editTimetableEntry(grade) {
+        function editTimetableEntry(ttKey) {
+            const parts = String(ttKey).includes('|') ? String(ttKey).split('|') : [DEFAULT_SUBJECT, String(ttKey)];
+            const sSel = document.getElementById('tt-subject');
             const gSel = document.getElementById('tt-grade');
-            if (gSel) gSel.value = String(grade);
-            loadTimetableForGrade(grade);
+            if (sSel) sSel.value = parts[0];
+            if (gSel) gSel.value = parts[1];
+            loadTimetableForGrade(parts[1]);
             document.getElementById('tt-day-select')?.focus();
-            showToast(`${grade} ශ්‍රේණියේ දිනය/වේලාව පෝරමයට පූරණය විය. වෙනස් කර Save කරන්න.`, 'info');
+            showToast(`${parts[0]} • ${parts[1]} ශ්‍රේණියේ කාලසටහන පෝරමයට පූරණය විය.`, 'info');
         }
 
-        function deleteTimetableEntry(grade) {
-            const g = String(grade);
-            if (!confirm(`${g} ශ්‍රේණියේ කාලසටහන මකා දැමීමට අවශ්‍යද?`)) return;
-            delete classTimetable[g];
+        function deleteTimetableEntry(ttKey) {
+            if (!confirm(`මෙම කාලසටහන (${String(ttKey).replace('|', ' • ')}) මකා දැමීමට අවශ්‍යද?`)) return;
+            delete classTimetable[ttKey];
             persistData();
             renderFinanceAndTimetable();
-            showToast(`${g} ශ්‍රේණියේ කාලසටහන ඉවත් කරන ලදී.`, 'info');
+            showToast(`කාලසටහන ඉවත් කරන ලදී.`, 'info');
         }
 
         function renderFinanceAndTimetable() {
@@ -2847,17 +3575,23 @@
                 const gSel = document.getElementById('tt-grade');
                 const feeEl = document.getElementById('tt-fee');
                 if (gSel && feeEl && feeEl.value === '' && classFees[gSel.value] !== undefined) feeEl.value = classFees[gSel.value];
-                const entries = Object.entries(classTimetable).sort((a, b) => Number(a[0]) - Number(b[0]));
-                ttList.innerHTML = entries.map(([g, dt]) => {
+                const entries = Object.entries(classTimetable).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+                ttList.innerHTML = entries.map(([k, dt]) => {
+                    const parts = String(k).includes('|') ? String(k).split('|') : [DEFAULT_SUBJECT, String(k)];
+                    const subj = (dt && dt.subject) ? dt.subject : parts[0];
+                    const gr = (dt && dt.grade) ? dt.grade : parts[1];
                     const norm = normalizeTimetableEntry(dt);
+                    const feeShow = getFeeForSubjGrade(subj, gr);
                     return `
-                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs gap-2">
-                            <span class="font-black text-blue-300 shrink-0">${g} ශ්‍රේණිය</span>
-                            <span class="font-bold text-slate-200 flex-1 text-center">${norm.label}</span>
-                            <span class="font-black text-emerald-400 shrink-0">රු. ${Number(classFees[g] || 0).toLocaleString()}</span>
+                        <div class="flex flex-wrap items-center justify-between p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs gap-2">
+                            <span class="font-black text-yellow-300 shrink-0">${subj}</span>
+                            <span class="font-black text-blue-300 shrink-0">${gr} ශ්‍රේ.</span>
+                            <span class="font-bold text-slate-200 flex-1 text-center">${norm.label}${(dt && dt.endTime) ? ` - ${dt.endTime}` : ''}</span>
+                            <span class="font-black text-emerald-400 shrink-0">රු. ${Number(feeShow || 0).toLocaleString()}</span>
+                            ${(dt && dt.waGroupLink) ? `<a href="${dt.waGroupLink}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[10px] font-bold shrink-0" title="WhatsApp Group Link"><i class="fa-brands fa-whatsapp mr-1"></i>Group</a>` : `<span class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-[10px] font-bold shrink-0">Link නැත</span>`}
                             <div class="flex items-center gap-1 shrink-0">
-                                <button type="button" onclick="editTimetableEntry('${g}')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 cursor-pointer" title="සංස්කරණය කරන්න"><i class="fa-solid fa-pen"></i></button>
-                                <button type="button" onclick="deleteTimetableEntry('${g}')" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 cursor-pointer" title="මකන්න"><i class="fa-solid fa-trash"></i></button>
+                                <button type="button" onclick="editTimetableEntry('${k}')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 cursor-pointer" title="සංස්කරණය කරන්න"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="deleteTimetableEntry('${k}')" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 cursor-pointer" title="මකන්න"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </div>
                     `;
@@ -2875,7 +3609,7 @@
             activeSingleCardId = stu.id;
             document.getElementById('card-stu-id').textContent = stu.id;
             document.getElementById('card-stu-name').textContent = stu.name;
-            document.getElementById('card-stu-grade').textContent = `${stu.grade} ශ්‍රේණිය`;
+            document.getElementById('card-stu-grade').textContent = `${getStuSubject(stu)} • ${stu.grade} ශ්‍රේණිය`;
             const photoWrap = document.getElementById('card-stu-photo-wrap');
             const photoImg = document.getElementById('card-stu-photo');
             if (stu.photo) { photoImg.src = stu.photo; photoWrap.classList.remove('hidden'); }
@@ -3207,10 +3941,10 @@
         }
 
         function exportAllStudentsCSV() {
-            let csv = '\uFEFFID,Name,Grade,Phone,MonthlyFee,FreeCard,PaidMonths,TotalDue\n';
+            let csv = '\uFEFFID,Subject,Name,Grade,Phone,MonthlyFee,FreeCard,PaidMonths,TotalDue\n';
             students.forEach(s => {
                 const info = getStudentFeeSummary(s);
-                csv += `"${s.id}","${s.name}","Grade ${s.grade}","${s.phone}",${s.monthlyFee},${s.isFreeCard ? 'Yes' : 'No'},"${(s.paidMonths||[]).join(' ')}",${info.totalDueAmount}\n`;
+                csv += `"${s.id}","${getStuSubject(s)}","${s.name}","Grade ${s.grade}","${s.phone}",${s.monthlyFee},${s.isFreeCard ? 'Yes' : 'No'},"${(s.paidMonths||[]).join(' ')}",${info.totalDueAmount}\n`;
             });
             downloadFile(csv, `Ganithagedara_All_Students_${currentMonth}.csv`, 'text/csv;charset=utf-8;');
             showToast('සිසුන්ගේ ගාස්තු වාර්තාව බාගත විය!', 'success');
@@ -3344,11 +4078,14 @@
         }
 
         function updateHolidayPreview() {
+            const subject = document.getElementById('wa-hol-subject')?.value || 'ALL';
             const grade = document.getElementById('wa-hol-grade').value;
-            const gradeLabel = grade === 'ALL' ? 'සියලුම ශ්‍රේණි' : `${grade} ශ්‍රේණිය`;
-            const timeLabel = grade === 'ALL' ? 'කාලසටහනේ වේලාවන්' : normalizeTimetableEntry(classTimetable[grade]).label;
+            const subjLabel = subject === 'ALL' ? '' : `${subject} - `;
+            const gradeLabel = grade === 'ALL' ? `${subjLabel}සියලුම ශ්‍රේණි` : `${subjLabel}${grade} ශ්‍රේණිය`;
+            const ttEntry = (grade === 'ALL') ? null : getTimetableForSubjGrade(subject === 'ALL' ? DEFAULT_SUBJECT : subject, grade);
+            const timeLabel = grade === 'ALL' ? 'කාලසටහනේ වේලාවන්' : normalizeTimetableEntry(ttEntry).label;
             const raw = document.getElementById('wa-hol-editor').value || '';
-            document.getElementById('wa-hol-preview').textContent = raw.replace(/{GRADE}/g, gradeLabel).replace(/{TIME}/g, timeLabel);
+            document.getElementById('wa-hol-preview').textContent = raw.replace(/{SUBJECT}/g, subject === 'ALL' ? 'සියලු විෂයන්' : subject).replace(/{GRADE}/g, gradeLabel).replace(/{TIME}/g, timeLabel);
         }
 
         function sendHolidayMessageDoubleConfirm() {
@@ -3363,12 +4100,28 @@
             window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
         }
 
-        function buildGradeAttendanceBlock(gradeKey, idOnly, monthName) {
-            const list = students.filter(s => String(s.grade) === String(gradeKey));
+        function getStudentAttendanceWeeksForSubjGrade(stu, subject, grade, monthKey = currentMonth) {
+            const subj = subject && subject !== 'ALL' ? subject : getStuSubject(stu);
+            const grd = String(grade || stu.grade);
+            const key = makeSubjGradeKey(subj, grd);
+            const isPrimary = (key === getStuPrimaryKey(stu));
+            const bucket = stu.subjGradeData && stu.subjGradeData[key];
+            if (bucket && bucket.weeklyAttendance && bucket.weeklyAttendance[monthKey]) {
+                return bucket.weeklyAttendance[monthKey];
+            }
+            if (isPrimary && stu.weeklyAttendance && stu.weeklyAttendance[monthKey]) {
+                return stu.weeklyAttendance[monthKey];
+            }
+            return [false, false, false, false, false];
+        }
+
+        function buildGradeAttendanceBlock(gradeKey, idOnly, monthName, subjectFilter = 'ALL') {
+            const list = students.filter(s => getStudentMatchesSubjGrade(s, subjectFilter, gradeKey));
             if (!list.length) return null;
-            const lines = [`📘 *${gradeKey} ශ්‍රේණිය (${currentMonth} - ${monthName})*`];
+            const subjTitle = subjectFilter === 'ALL' ? 'සියලුම විෂයන්' : subjectFilter;
+            const lines = [`📘 *${subjTitle} • ${gradeKey} ශ්‍රේණිය (${currentMonth} - ${monthName})*`];
             list.forEach(s => {
-                const w = (s.weeklyAttendance && s.weeklyAttendance[currentMonth]) || [false, false, false, false, false];
+                const w = getStudentAttendanceWeeksForSubjGrade(s, subjectFilter, gradeKey, currentMonth);
                 const attended = w.filter(Boolean).length;
                 const total = 4;
                 const pct = Math.min(100, Math.round((attended / total) * 100));
@@ -3379,6 +4132,7 @@
         }
 
         function renderMonthlyAttendanceSummary() {
+            const subject = document.getElementById('wa-att-subject')?.value || 'ALL';
             const grade = document.getElementById('wa-att-grade').value;
             const idOnly = document.getElementById('wa-att-id-only').checked;
             const monthName = MONTH_SHORT_NAMES[currentMonth] || currentMonth;
@@ -3388,11 +4142,11 @@
             const gradeBlocks = [];
             if (grade === 'ALL') {
                 for (let g = 3; g <= 13; g++) {
-                    const blk = buildGradeAttendanceBlock(String(g), idOnly, monthName);
+                    const blk = buildGradeAttendanceBlock(String(g), idOnly, monthName, subject);
                     if (blk) gradeBlocks.push(blk);
                 }
             } else {
-                const blk = buildGradeAttendanceBlock(grade, idOnly, monthName);
+                const blk = buildGradeAttendanceBlock(grade, idOnly, monthName, subject);
                 if (blk) gradeBlocks.push(blk);
             }
             if (!gradeBlocks.length) { previewEl.textContent = 'මෙම ශ්‍රේණියේ සිසුන් නොමැත.'; return; }
@@ -3433,9 +4187,11 @@
             const gradeEl = document.getElementById('wa-abs-grade');
             const previewEl = document.getElementById('wa-abs-preview');
             if (!gradeEl || !previewEl) return;
+            const subject = document.getElementById('wa-abs-subject')?.value || 'ALL';
             const grade = gradeEl.value;
-            const gradeLabel = grade === 'ALL' ? 'සියලුම ශ්‍රේණි' : `${grade} ශ්‍රේණිය`;
-            const list = students.filter(s => grade === 'ALL' || String(s.grade) === grade);
+            const subjLabel = subject === 'ALL' ? 'සියලු විෂයන්' : subject;
+            const gradeLabel = `${subjLabel} • ${grade === 'ALL' ? 'සියලුම ශ්‍රේණි' : grade + ' ශ්‍රේණිය'}`;
+            const list = students.filter(s => (subject === 'ALL' || getStuSubject(s) === subject) && (grade === 'ALL' || String(s.grade) === grade));
             const total = list.length;
             const present = list.filter(s => Boolean(s.attendanceToday)).length;
             const absentees = list.filter(s => !s.attendanceToday);
@@ -3483,6 +4239,7 @@
         function createExtraClassDraftRow(data = {}) {
             const id = 'EXROW_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
             const dateVal = data.date || '2026-12-22';
+            const subjVal = data.subject || DEFAULT_SUBJECT;
             const gradeVal = String(data.grade || '11');
             const startVal = data.startTime || '08:00';
             const endVal = data.endTime || '10:00';
@@ -3494,6 +4251,12 @@
                 <div class="sm:col-span-3 space-y-1">
                     <label class="block text-[10px] text-slate-400 font-bold">දිනය (Calendar)</label>
                     <input type="date" value="${dateVal}" onchange="updateDraftRowDay('${id}')" class="ex-row-date w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs">
+                </div>
+                <div class="sm:col-span-2 space-y-1">
+                    <label class="block text-[10px] text-slate-400 font-bold">විෂය</label>
+                    <select class="ex-row-subject w-full px-2 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-yellow-300 font-bold text-xs">
+                        ${SUBJECTS_LIST.map(sb => `<option value="${sb}" ${sb===subjVal?'selected':''}>${sb}</option>`).join('')}
+                    </select>
                 </div>
                 <div class="sm:col-span-2 space-y-1">
                     <label class="block text-[10px] text-slate-400 font-bold">ශ්‍රේණිය</label>
@@ -3559,6 +4322,7 @@
                     id: 'EX' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                     date,
                     dayName: getSinhalaDayName(date),
+                    subject: (row.querySelector('.ex-row-subject')?.value || DEFAULT_SUBJECT).trim(),
                     grade: (row.querySelector('.ex-row-grade')?.value || '11').trim(),
                     startTime: (row.querySelector('.ex-row-start')?.value || '08:00').trim(),
                     endTime: (row.querySelector('.ex-row-end')?.value || '10:00').trim(),
@@ -3581,7 +4345,7 @@
         }
 
         function formatExtraClassLine(item) {
-            return `අමතර පන්තිය -> ${item.grade} ශ්‍රේණිය -> ${item.date} -> ${item.dayName || getSinhalaDayName(item.date)} -> ${formatSinhalaAmPm(item.startTime)}`;
+            return `අමතර පන්තිය -> ${item.subject || DEFAULT_SUBJECT} -> ${item.grade} ශ්‍රේණිය -> ${item.date} -> ${item.dayName || getSinhalaDayName(item.date)} -> ${formatSinhalaAmPm(item.startTime)}`;
         }
 
         function formatExtraClassMsg(item) {
@@ -3665,5 +4429,1375 @@
         });
     </script>
 <script>document.addEventListener("DOMContentLoaded", () => { hydrateGGLogos(); setFaviconFromGGLogo(); });</script>
+<script>document.addEventListener("keydown", function(ev){ if(ev.key==="Escape") closeScanActionModal(); });</script>
+
+    <script>
+        // ==================== MONTHLY SUMMARY BRANDED IMAGE & AUTO-DISPATCH ENGINE ====================
+        const WA_AUTO_MONTHLY_CFG_KEY = 'ganithagedara_wa_auto_monthly_v1';
+        const WA_AUTO_MONTHLY_LOG_KEY = 'ganithagedara_wa_auto_monthly_log_v1';
+
+        function loadMonthlyAutoConfig() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(WA_AUTO_MONTHLY_CFG_KEY) || 'null');
+                if (raw && typeof raw === 'object') {
+                    return {
+                        enabled: Boolean(raw.enabled),
+                        webhookUrl: raw.webhookUrl || '',
+                        apiToken: raw.apiToken || '',
+                        groupConfigs: raw.groupConfigs || {}
+                    };
+                }
+            } catch (e) {}
+            return { enabled: false, webhookUrl: '', apiToken: '', groupConfigs: {} };
+        }
+
+        function saveMonthlyAutoConfigObj(cfg) {
+            localStorage.setItem(WA_AUTO_MONTHLY_CFG_KEY, JSON.stringify(cfg));
+        }
+
+        function loadMonthlyAutoLog() {
+            try { return JSON.parse(localStorage.getItem(WA_AUTO_MONTHLY_LOG_KEY) || '{}') || {}; }
+            catch (e) { return {}; }
+        }
+
+        function saveMonthlyAutoLog(log) {
+            localStorage.setItem(WA_AUTO_MONTHLY_LOG_KEY, JSON.stringify(log));
+        }
+
+        function parseSinhalaWeekday(dayText) {
+            const t = String(dayText || '').toLowerCase();
+            if (t.includes('ඉරිදා') || t.includes('sun')) return 0;
+            if (t.includes('සඳුදා') || t.includes('mon')) return 1;
+            if (t.includes('අඟහරුවාදා') || t.includes('tue')) return 2;
+            if (t.includes('බදාදා') || t.includes('wed')) return 3;
+            if (t.includes('බ්‍රහස්පතින්දා') || t.includes('thu')) return 4;
+            if (t.includes('සිකුරාදා') || t.includes('fri')) return 5;
+            if (t.includes('සෙනසුරාදා') || t.includes('sat')) return 6;
+            return 6; // Default Saturday if unspecified
+        }
+
+        function getLastClassTriggerForMonth(dayText, endTimeStr, year, monthIndex) {
+            const targetDow = parseSinhalaWeekday(dayText);
+            const lastDayOfMonth = new Date(year, monthIndex + 1, 0);
+            let d = new Date(year, monthIndex, lastDayOfMonth.getDate());
+            while (d.getDay() !== targetDow && d.getDate() > 1) {
+                d.setDate(d.getDate() - 1);
+            }
+            let hh = 18, mm = 0;
+            if (endTimeStr && /^\d{2}:\d{2}$/.test(endTimeStr)) {
+                [hh, mm] = endTimeStr.split(':').map(Number);
+            }
+            // Add 2 hours after class end time
+            d.setHours(hh + 2, mm, 0, 0);
+            return d;
+        }
+
+        function syncMonthlyAutoUI() {
+            const cfg = loadMonthlyAutoConfig();
+            const enEl = document.getElementById('wa-auto-monthly-enabled');
+            const whEl = document.getElementById('wa-auto-webhook-url');
+            const tkEl = document.getElementById('wa-auto-api-token');
+            if (enEl) enEl.checked = cfg.enabled;
+            if (whEl && document.activeElement !== whEl) whEl.value = cfg.webhookUrl;
+            if (tkEl && document.activeElement !== tkEl) tkEl.value = cfg.apiToken;
+
+            const subj = document.getElementById('wa-att-subject')?.value || DEFAULT_SUBJECT;
+            const grd = document.getElementById('wa-att-grade')?.value || '11';
+            const sgLbl = document.getElementById('wa-auto-sg-label');
+            const gnEl = document.getElementById('wa-auto-group-name');
+            const gidEl = document.getElementById('wa-auto-group-id');
+            const etEl = document.getElementById('wa-auto-end-time');
+            const trigEl = document.getElementById('wa-auto-next-trigger');
+
+            const effSubj = subj === 'ALL' ? DEFAULT_SUBJECT : subj;
+            const effGrd = grd === 'ALL' ? '11' : grd;
+            const key = makeSubjGradeKey(effSubj, effGrd);
+            const gCfg = cfg.groupConfigs[key] || { groupName: '', groupId: '', endTime: '17:00' };
+
+            if (sgLbl) sgLbl.textContent = `${effSubj} • ${effGrd} ශ්‍රේණිය සඳහා WhatsApp Group සැකසුම`;
+            if (gnEl && document.activeElement !== gnEl) gnEl.value = gCfg.groupName || '';
+            if (gidEl && document.activeElement !== gidEl) gidEl.value = gCfg.groupId || '';
+            if (etEl && document.activeElement !== etEl) etEl.value = gCfg.endTime || '17:00';
+
+            if (trigEl) {
+                const ttEntry = normalizeTimetableEntry(getTimetableForSubjGrade(effSubj, effGrd));
+                const now = new Date();
+                const trigDate = getLastClassTriggerForMonth(ttEntry.dayText, gCfg.endTime || '17:00', now.getFullYear(), now.getMonth());
+                trigEl.textContent = `ඊළඟ ස්වයංක්‍රීය යැවීම: ${trigDate.toLocaleDateString('en-CA')} ${trigDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+            }
+
+            const logEl = document.getElementById('wa-auto-dispatch-log');
+            if (logEl) {
+                const log = loadMonthlyAutoLog();
+                const entries = Object.entries(log).sort((a, b) => (b[1].at || '').localeCompare(a[1].at || '')).slice(0, 8);
+                if (!entries.length) {
+                    logEl.innerHTML = '<div class="text-slate-500">තවමත් ස්වයංක්‍රීය වාර්තා යවා නොමැත.</div>';
+                } else {
+                    logEl.innerHTML = entries.map(([k, v]) => {
+                        const cls = v.status === 'SENT' ? 'text-emerald-300' : 'text-rose-300';
+                        return `<div class="${cls}">• ${k} — ${v.status} (${(v.at || '').slice(0,16).replace('T',' ')})</div>`;
+                    }).join('');
+                }
+            }
+        }
+
+        function saveMonthlyAutoConfig() {
+            const cfg = loadMonthlyAutoConfig();
+            cfg.enabled = Boolean(document.getElementById('wa-auto-monthly-enabled')?.checked);
+            cfg.webhookUrl = (document.getElementById('wa-auto-webhook-url')?.value || '').trim();
+            cfg.apiToken = (document.getElementById('wa-auto-api-token')?.value || '').trim();
+            saveMonthlyAutoConfigObj(cfg);
+            showToast('ස්වයංක්‍රීය WhatsApp සැකසුම් සුරකින ලදී!', 'success');
+            syncMonthlyAutoUI();
+        }
+
+        function saveCurrentSubjGradeGroupConfig() {
+            const subjRaw = document.getElementById('wa-att-subject')?.value || DEFAULT_SUBJECT;
+            const grdRaw = document.getElementById('wa-att-grade')?.value || '11';
+            const effSubj = subjRaw === 'ALL' ? DEFAULT_SUBJECT : subjRaw;
+            const effGrd = grdRaw === 'ALL' ? '11' : grdRaw;
+            const key = makeSubjGradeKey(effSubj, effGrd);
+
+            const cfg = loadMonthlyAutoConfig();
+            cfg.groupConfigs[key] = {
+                subject: effSubj,
+                grade: effGrd,
+                groupName: (document.getElementById('wa-auto-group-name')?.value || '').trim(),
+                groupId: (document.getElementById('wa-auto-group-id')?.value || '').trim(),
+                endTime: (document.getElementById('wa-auto-end-time')?.value || '17:00').trim(),
+                active: true
+            };
+            saveMonthlyAutoConfigObj(cfg);
+            showToast(`${effSubj} • ${effGrd} ශ්‍රේණිය Group සැකසුම සුරකින ලදී!`, 'success');
+            syncMonthlyAutoUI();
+        }
+
+        function loadGGLogoAsImage(color = '#ffffff') {
+            return new Promise((resolve) => {
+                const master = document.getElementById('gg-master-logo-svg');
+                if (!master) { resolve(null); return; }
+                const clone = master.cloneNode(true);
+                clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                clone.setAttribute('fill', color);
+                clone.style.color = color;
+                clone.querySelectorAll('path, circle, rect, polygon').forEach(el => {
+                    el.setAttribute('fill', color);
+                });
+                const xml = new XMLSerializer().serializeToString(clone);
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+            });
+        }
+
+        async function generateMonthlySummaryImageDataUrl(subject, grade, monthKey, idOnly = false) {
+            const effSubj = subject || 'ALL';
+            const effGrd = grade || 'ALL';
+            const list = students.filter(s => getStudentMatchesSubjGrade(s, effSubj, effGrd));
+            const monthName = MONTH_SHORT_NAMES[monthKey] || monthKey;
+
+            const width = 1080;
+            const headerH = 265;
+            const kpiH = 120;
+            const tableHeaderH = 56;
+            const rowH = 58;
+            const rowsCount = Math.max(1, list.length);
+            const footerH = 95;
+            const height = headerH + kpiH + tableHeaderH + (rowsCount * rowH) + footerH + 40;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            // Background
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, width, height);
+
+            // Maroon Header
+            const hdrGrad = ctx.createLinearGradient(0, 0, width, headerH);
+            hdrGrad.addColorStop(0, '#58111c');
+            hdrGrad.addColorStop(1, '#3b0b12');
+            ctx.fillStyle = hdrGrad;
+            ctx.fillRect(0, 0, width, headerH);
+
+            // Gold accent strip
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(0, headerH - 6, width, 6);
+
+            // Draw Graphic3.svg logo centered-left
+            const logoImg = await loadGGLogoAsImage('#ffffff');
+            if (logoImg) {
+                const lw = 210;
+                const lh = lw * (1076 / 2069);
+                ctx.drawImage(logoImg, 54, 48, lw, lh);
+            }
+
+            // Header Title: ගණිතගෙදර - වල්ගම
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 48px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('ගණිතගෙදර - වල්ගම', 290, 108);
+
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 28px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText('මාසික පන්ති පැමිණීම් සාරාංශය', 290, 155);
+
+            // Badges (Subject, Grade, Month)
+            const badgeText = `විෂය: ${effSubj === 'ALL' ? 'සියලුම' : effSubj}   •   ශ්‍රේණිය: ${effGrd === 'ALL' ? 'සියලුම' : effGrd + ' ශ්‍රේණිය'}   •   ${monthKey} (${monthName})`;
+            ctx.fillStyle = 'rgba(255,255,255,0.14)';
+            ctx.beginPath();
+            ctx.roundRect(290, 178, 735, 50, 14);
+            ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 22px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText(badgeText, 312, 211);
+
+            // Calculate KPIs
+            let totalAttended = 0;
+            let perfectCount = 0;
+            const rows = list.map(s => {
+                const w = getStudentAttendanceWeeksForSubjGrade(s, effSubj, effGrd, monthKey);
+                const attended = w.filter(Boolean).length;
+                const pct = Math.min(100, Math.round((attended / 4) * 100));
+                totalAttended += attended;
+                if (attended >= 4) perfectCount++;
+                return { id: s.id, name: s.name, attended, pct };
+            });
+            const avgPct = list.length ? Math.round((totalAttended / (list.length * 4)) * 100) : 0;
+
+            // KPI Cards
+            const kpiY = headerH + 22;
+            const kpis = [
+                { label: 'මුළු සිසුන්', val: `${list.length}`, color: '#38bdf8' },
+                { label: 'සාමාන්‍ය පැමිණීම', val: `${avgPct}%`, color: '#34d399' },
+                { label: 'සම්පූර්ණ පැමිණීම් (4/4)', val: `${perfectCount}`, color: '#facc15' }
+            ];
+            kpis.forEach((k, idx) => {
+                const x = 44 + idx * 336;
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.roundRect(x, kpiY, 320, 84, 16);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 18px "Noto Sans Sinhala", "Inter", sans-serif';
+                ctx.fillText(k.label, x + 22, kpiY + 32);
+
+                ctx.fillStyle = k.color;
+                ctx.font = 'bold 34px "Inter", "Noto Sans Sinhala", sans-serif';
+                ctx.fillText(k.val, x + 22, kpiY + 70);
+            });
+
+            // Table Header
+            const tY = headerH + kpiH + 14;
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(44, tY, width - 88, tableHeaderH);
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 21px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText('අංකය', 66, tY + 36);
+            ctx.fillText(idOnly ? 'පැමිණීම් තත්ත්වය' : 'සිසුවාගේ නම', 220, tY + 36);
+            ctx.fillText('සති (4න්)', 660, tY + 36);
+            ctx.fillText('ප්‍රතිශතය', 895, tY + 36);
+
+            // Rows
+            if (!rows.length) {
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = 'bold 24px "Noto Sans Sinhala", "Inter", sans-serif';
+                ctx.fillText('මෙම විෂය / ශ්‍රේණිය සඳහා සිසුන් දත්ත නොමැත.', 260, tY + tableHeaderH + 38);
+            } else {
+                rows.forEach((r, idx) => {
+                    const ry = tY + tableHeaderH + idx * rowH;
+                    ctx.fillStyle = idx % 2 === 0 ? '#111827' : '#1e293b';
+                    ctx.fillRect(44, ry, width - 88, rowH);
+
+                    ctx.fillStyle = '#facc15';
+                    ctx.font = 'bold 21px "Inter", sans-serif';
+                    ctx.fillText(r.id, 66, ry + 36);
+
+                    if (!idOnly) {
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.font = '600 22px "Noto Sans Sinhala", "Inter", sans-serif';
+                        ctx.fillText(String(r.name || '').slice(0, 26), 220, ry + 36);
+                    }
+
+                    // 4 Week Blocks
+                    for (let wIdx = 0; wIdx < 4; wIdx++) {
+                        ctx.fillStyle = wIdx < r.attended ? '#10b981' : '#475569';
+                        ctx.beginPath();
+                        ctx.roundRect(650 + wIdx * 34, ry + 18, 26, 24, 6);
+                        ctx.fill();
+                    }
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.font = 'bold 20px "Inter", sans-serif';
+                    ctx.fillText(`${r.attended}/4`, 795, ry + 36);
+
+                    ctx.fillStyle = r.pct >= 75 ? '#34d399' : (r.pct >= 50 ? '#facc15' : '#f87171');
+                    ctx.font = 'bold 22px "Inter", sans-serif';
+                    ctx.fillText(`${r.pct}%`, 905, ry + 36);
+                });
+            }
+
+            // Footer
+            const fY = height - footerH;
+            ctx.fillStyle = '#58111c';
+            ctx.fillRect(0, fY, width, footerH);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(0, fY, width, 4);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 22px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText('රොෂාන් මාරඹගේ  •  077 33 89 479', 54, fY + 46);
+            ctx.fillStyle = '#fde047';
+            ctx.font = '600 18px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(`සැකසූ දිනය: ${new Date().toLocaleDateString('en-CA')} ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`, width - 54, fY + 46);
+            ctx.textAlign = 'left';
+
+            return canvas.toDataURL('image/png');
+        }
+
+        async function previewMonthlySummaryImage() {
+            const subj = document.getElementById('wa-att-subject')?.value || 'ALL';
+            const grd = document.getElementById('wa-att-grade')?.value || '11';
+            const idOnly = Boolean(document.getElementById('wa-att-id-only')?.checked);
+            const dataUrl = await generateMonthlySummaryImageDataUrl(subj, grd, currentMonth, idOnly);
+            const wrap = document.getElementById('wa-att-img-preview-wrap');
+            const img = document.getElementById('wa-att-img-preview');
+            if (img && wrap) {
+                img.src = dataUrl;
+                wrap.classList.remove('hidden');
+            }
+            showToast('ගණිතගෙදර - වල්ගම Logo සමඟ වාර්තා පින්තූරය සූදානම්!', 'success');
+        }
+
+        async function downloadMonthlySummaryImage() {
+            const subj = document.getElementById('wa-att-subject')?.value || 'ALL';
+            const grd = document.getElementById('wa-att-grade')?.value || '11';
+            const idOnly = Boolean(document.getElementById('wa-att-id-only')?.checked);
+            const dataUrl = await generateMonthlySummaryImageDataUrl(subj, grd, currentMonth, idOnly);
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `GanithaGedara_Summary_${subj}_G${grd}_${currentMonth}.png`;
+            a.click();
+            showToast('මාසික පැමිණීම් සාරාංශ PNG පින්තූරය බාගත විය!', 'success');
+        }
+
+        async function dispatchMonthlySummaryWebhook(subject, grade, monthKey, groupCfg, isManualTest = false) {
+            const cfg = loadMonthlyAutoConfig();
+            if (!cfg.webhookUrl) {
+                if (isManualTest) showToast('කරුණාකර පළමුව WhatsApp Gateway Webhook URL එක ඇතුළත් කරන්න!', 'error');
+                return false;
+            }
+            const idOnly = Boolean(document.getElementById('wa-att-id-only')?.checked);
+            const imageBase64 = await generateMonthlySummaryImageDataUrl(subject, grade, monthKey, idOnly);
+            const monthName = MONTH_SHORT_NAMES[monthKey] || monthKey;
+            const blk = buildGradeAttendanceBlock(grade, idOnly, monthName, subject) || '';
+            const caption = [
+                `📊 *ගණිතගෙදර - වල්ගම | ${monthKey} (${monthName}) මාසික පැමිණීම් සාරාංශය*`,
+                `විෂය: ${subject} | ශ්‍රේණිය: ${grade}`,
+                `-------------------------`,
+                blk,
+                `-------------------------`,
+                `රොෂාන් මාරඹගේ (077 33 89 479)`
+            ].join('\n');
+
+            const logKey = `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}|${subject}|${grade}`;
+            const log = loadMonthlyAutoLog();
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (cfg.apiToken) headers['Authorization'] = `Bearer ${cfg.apiToken}`;
+                const resp = await fetch(cfg.webhookUrl, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        event: 'MONTHLY_ATTENDANCE_SUMMARY',
+                        isManualTest,
+                        subject,
+                        grade,
+                        month: monthKey,
+                        groupName: groupCfg.groupName || '',
+                        groupId: groupCfg.groupId || '',
+                        waGroupLink: groupCfg.waGroupLink || '',
+                        silentAutoDispatch: true,
+                        caption,
+                        imageBase64,
+                        triggeredAt: new Date().toISOString()
+                    })
+                });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                if (!isManualTest) {
+                    log[logKey] = { status: 'SENT', at: new Date().toISOString(), groupId: groupCfg.groupId };
+                    saveMonthlyAutoLog(log);
+                }
+                showToast(`${subject} • ${grade} ශ්‍රේණිය මාසික වාර්තාව ස්වයංක්‍රීයව යවන ලදී!`, 'success');
+                syncMonthlyAutoUI();
+                return true;
+            } catch (err) {
+                log[logKey] = { status: 'FAILED', at: new Date().toISOString(), error: String(err.message || err) };
+                saveMonthlyAutoLog(log);
+                if (isManualTest) showToast(`Webhook යැවීම අසාර්ථකයි: ${err.message || err}`, 'error');
+                syncMonthlyAutoUI();
+                return false;
+            }
+        }
+
+        async function testDispatchCurrentMonthlySummary() {
+            const subjRaw = document.getElementById('wa-att-subject')?.value || DEFAULT_SUBJECT;
+            const grdRaw = document.getElementById('wa-att-grade')?.value || '11';
+            const effSubj = subjRaw === 'ALL' ? DEFAULT_SUBJECT : subjRaw;
+            const effGrd = grdRaw === 'ALL' ? '11' : grdRaw;
+            const cfg = loadMonthlyAutoConfig();
+            const key = makeSubjGradeKey(effSubj, effGrd);
+            const gCfg = cfg.groupConfigs[key] || {
+                groupName: (document.getElementById('wa-auto-group-name')?.value || '').trim(),
+                groupId: (document.getElementById('wa-auto-group-id')?.value || '').trim(),
+                endTime: (document.getElementById('wa-auto-end-time')?.value || '17:00').trim()
+            };
+            await dispatchMonthlySummaryWebhook(effSubj, effGrd, currentMonth, gCfg, true);
+        }
+
+        async function checkAndRunMonthlyAutoDispatches() {
+            const cfg = loadMonthlyAutoConfig();
+            if (!cfg.enabled || !cfg.webhookUrl) return;
+            const now = new Date();
+            const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+            const log = loadMonthlyAutoLog();
+
+            const allKeys = new Set([
+                ...Object.keys(cfg.groupConfigs || {}),
+                ...Object.keys(classTimetable || {})
+            ]);
+            for (const key of allKeys) {
+                const ttRaw = classTimetable[key];
+                const gCfgBase = (cfg.groupConfigs && cfg.groupConfigs[key]) || {};
+                const waGroupLink = gCfgBase.waGroupLink || (ttRaw && ttRaw.waGroupLink) || '';
+                const groupId = gCfgBase.groupId || '';
+                if (!waGroupLink && !groupId) continue;
+                const parts = String(key).includes('|') ? String(key).split('|') : [DEFAULT_SUBJECT, String(key)];
+                const subj = (ttRaw && ttRaw.subject) || gCfgBase.subject || parts[0];
+                const grd = (ttRaw && ttRaw.grade) || gCfgBase.grade || parts[1];
+                const logKey = `${ym}|${subj}|${grd}`;
+                if (log[logKey] && log[logKey].status === 'SENT') continue;
+                const ttEntry = normalizeTimetableEntry(ttRaw || getTimetableForSubjGrade(subj, grd));
+                const endTime = (ttRaw && ttRaw.endTime) || gCfgBase.endTime || '17:00';
+                const trigDate = getLastClassTriggerForMonth(ttEntry.dayText, endTime, now.getFullYear(), now.getMonth());
+                if (now >= trigDate) {
+                    const dispatchCfg = {
+                        groupName: gCfgBase.groupName || `${subj} - ${grd} ශ්‍රේණිය`,
+                        groupId,
+                        waGroupLink,
+                        endTime
+                    };
+                    // Silent background POST — zero confirmation dialogs or human intervention
+                    await dispatchMonthlySummaryWebhook(subj, grd, currentMonth, dispatchCfg, false);
+                }
+            }
+        }
+
+        // Hook into monthly summary rendering and startup scheduler
+        const _origRenderMonthlySummary = window.renderMonthlyAttendanceSummary;
+        if (typeof _origRenderMonthlySummary === 'function') {
+            window.renderMonthlyAttendanceSummary = function() {
+                _origRenderMonthlySummary.apply(this, arguments);
+                syncMonthlyAutoUI();
+            };
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                syncMonthlyAutoUI();
+                checkAndRunMonthlyAutoDispatches();
+            }, 800);
+            setInterval(checkAndRunMonthlyAutoDispatches, 60000);
+        });
+    </script>
+
+    <script>
+        // ==================== WEEKLY UNPAID PARENT REMINDER (SINGLE ADMIN APPROVAL) ====================
+        const WEEKLY_UNPAID_QUEUE_KEY = 'ganithagedara_weekly_unpaid_approval_v1';
+        const WEEKLY_UNPAID_SENT_KEY = 'ganithagedara_weekly_unpaid_sent_v1';
+
+        function loadWeeklyUnpaidQueue() {
+            try { const arr = JSON.parse(localStorage.getItem(WEEKLY_UNPAID_QUEUE_KEY) || '[]'); return Array.isArray(arr) ? arr : []; }
+            catch (e) { return []; }
+        }
+        function saveWeeklyUnpaidQueue(arr) {
+            localStorage.setItem(WEEKLY_UNPAID_QUEUE_KEY, JSON.stringify(arr));
+        }
+        function loadWeeklyUnpaidSent() {
+            try { return JSON.parse(localStorage.getItem(WEEKLY_UNPAID_SENT_KEY) || '{}') || {}; }
+            catch (e) { return {}; }
+        }
+        function saveWeeklyUnpaidSent(obj) {
+            localStorage.setItem(WEEKLY_UNPAID_SENT_KEY, JSON.stringify(obj));
+        }
+
+        function buildWeeklyUnpaidMessage(stu, subject, grade, monthKey, weekNum, info) {
+            const monthName = MONTH_SHORT_NAMES[monthKey] || monthKey;
+            const dueMonthsTxt = (info.totalDueMonths || []).map(m => MONTH_SHORT_NAMES[m] || m).join(', ') || monthName;
+            return [
+                `📢 *ගණිතගෙදර - වල්ගම | පන්ති ගාස්තු මතක් කිරීම (සති ${weekNum})*`,
+                `සිසුවා: *${stu.name}* (${stu.id})`,
+                `විෂය: ${subject} | ශ්‍රේණිය: ${grade} ශ්‍රේණිය`,
+                `ගෙවීමට ඇති මාස: ${dueMonthsTxt}`,
+                `මුළු හිඟ මුදල: *රු. ${Number(info.totalDueAmount || 0).toLocaleString()}*`,
+                ``,
+                `මෙම මාසයේ දෙවැනි සතියෙන් පසු ගාස්තු ගෙවා නොමැති බව කාරුණිකව දන්වා සිටිමු. කරුණාකර ඉදිරි පන්ති දිනයේදී ගාස්තු පියවීමට කටයුතු කරන්න. ස්තූතියි!`,
+                `— රොෂාන් මාරඹගේ (077 33 89 479)`
+            ].join('\n');
+        }
+
+        function enqueueWeeklyUnpaidReminder(stu, subject, grade, monthKey, weekIdx, info) {
+            if (!stu || info.isFreeCard || Number(info.totalDueAmount || 0) <= 0) return false;
+            const weekNum = weekIdx + 1;
+            const dedupKey = `${monthKey}|W${weekNum}|${stu.id}|${subject}|${grade}`;
+            const sentMap = loadWeeklyUnpaidSent();
+            if (sentMap[dedupKey]) return false;
+
+            const queue = loadWeeklyUnpaidQueue();
+            if (queue.some(item => item.key === dedupKey)) {
+                renderWeeklyUnpaidApprovalBanner();
+                return false;
+            }
+            const phones = [];
+            if (stu.phone && String(stu.phone).trim()) phones.push(String(stu.phone).trim());
+            if (stu.phone2 && String(stu.phone2).trim() && String(stu.phone2).trim() !== String(stu.phone || '').trim()) {
+                phones.push(String(stu.phone2).trim());
+            }
+            if (!phones.length) return false;
+
+            queue.push({
+                key: dedupKey,
+                studentId: stu.id,
+                studentName: stu.name,
+                subject,
+                grade: String(grade),
+                month: monthKey,
+                weekNum,
+                dueAmount: Number(info.totalDueAmount || 0),
+                dueMonths: (info.totalDueMonths || []).map(m => MONTH_SHORT_NAMES[m] || m),
+                phones,
+                message: buildWeeklyUnpaidMessage(stu, subject, grade, monthKey, weekNum, info),
+                queuedAt: new Date().toISOString()
+            });
+            saveWeeklyUnpaidQueue(queue);
+            renderWeeklyUnpaidApprovalBanner();
+            return true;
+        }
+
+        function renderWeeklyUnpaidApprovalBanner() {
+            const banner = document.getElementById('weekly-unpaid-approval-banner');
+            const sub = document.getElementById('weekly-unpaid-approval-subtitle');
+            const listEl = document.getElementById('weekly-unpaid-approval-list');
+            if (!banner || !sub || !listEl) return;
+
+            const queue = loadWeeklyUnpaidQueue();
+            if (!queue.length) {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.classList.remove('hidden');
+            const totalPhones = queue.reduce((acc, it) => acc + (it.phones ? it.phones.length : 0), 0);
+            sub.textContent = `හිඟ ගාස්තු ඇති සිසුන් ${queue.length} දෙනෙකුගේ දෙමාපිය අංක ${totalPhones} ක් මෙම සතියේ යැවීමට සූදානම්.`;
+
+            listEl.innerHTML = queue.map(item => `
+                <div class="p-2.5 rounded-2xl bg-slate-950/85 border border-amber-400/30 text-[11px] space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-black text-yellow-300">${item.studentId} • ${item.studentName}</span>
+                        <span class="font-black text-red-300">රු. ${Number(item.dueAmount || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="text-slate-300 font-bold">${item.subject} • ${item.grade} ශ්‍රේ. • සති ${item.weekNum}</div>
+                    <div class="flex flex-wrap gap-1">
+                        ${(item.phones || []).map(p => {
+                            const clean = String(p).replace(/[^0-9]/g, '');
+                            const intl = clean.startsWith('0') ? '94' + clean.slice(1) : (clean.startsWith('94') ? clean : '94' + clean);
+                            return `<a href="https://wa.me/${intl}?text=${encodeURIComponent(item.message)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-mono text-[10px]"><i class="fa-brands fa-whatsapp mr-0.5"></i>${p}</a>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function approveAndSendAllWeeklyUnpaid() {
+            const queue = loadWeeklyUnpaidQueue();
+            if (!queue.length) return;
+
+            const cfg = typeof loadMonthlyAutoConfig === 'function' ? loadMonthlyAutoConfig() : { webhookUrl: '', apiToken: '' };
+            const sentMap = loadWeeklyUnpaidSent();
+            const nowIso = new Date().toISOString();
+
+            const recipients = [];
+            queue.forEach(item => {
+                (item.phones || []).forEach(p => {
+                    const clean = String(p).replace(/[^0-9]/g, '');
+                    const intl = clean.startsWith('0') ? '94' + clean.slice(1) : (clean.startsWith('94') ? clean : '94' + clean);
+                    recipients.push({
+                        key: item.key,
+                        studentId: item.studentId,
+                        studentName: item.studentName,
+                        subject: item.subject,
+                        grade: item.grade,
+                        weekNum: item.weekNum,
+                        dueAmount: item.dueAmount,
+                        phone: p,
+                        waNumber: intl,
+                        message: item.message
+                    });
+                });
+            });
+
+            if (cfg.webhookUrl) {
+                try {
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (cfg.apiToken) headers['Authorization'] = `Bearer ${cfg.apiToken}`;
+                    const resp = await fetch(cfg.webhookUrl, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify({
+                            event: 'WEEKLY_UNPAID_PARENT_REMINDER_BATCH',
+                            approvedByAdminAt: nowIso,
+                            countStudents: queue.length,
+                            countNumbers: recipients.length,
+                            recipients
+                        })
+                    });
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    queue.forEach(item => { sentMap[item.key] = { at: nowIso, mode: 'WEBHOOK' }; });
+                    saveWeeklyUnpaidSent(sentMap);
+                    saveWeeklyUnpaidQueue([]);
+                    renderWeeklyUnpaidApprovalBanner();
+                    showToast(`Admin අවසරය මත දෙමාපිය අංක ${recipients.length} කටම ස්වයංක්‍රීයව WhatsApp පණිවිඩ යවන ලදී!`, 'success');
+                    return;
+                } catch (err) {
+                    showToast(`Webhook යැවීම අසාර්ථකයි (${err.message || err}). Browser wa.me සබැඳි විවෘත කෙරේ.`, 'error');
+                }
+            }
+
+            const allSummary = recipients.map(r => `${r.studentId} ${r.studentName} (${r.phone}) - රු. ${r.dueAmount}`).join('\n');
+            navigator.clipboard?.writeText(allSummary).catch(() => {});
+            recipients.slice(0, 1).forEach(r => {
+                window.open(`https://wa.me/${r.waNumber}?text=${encodeURIComponent(r.message)}`, '_blank', 'noopener,noreferrer');
+            });
+            queue.forEach(item => { sentMap[item.key] = { at: nowIso, mode: 'MANUAL_SINGLE_APPROVAL' }; });
+            saveWeeklyUnpaidSent(sentMap);
+            showToast(`Admin අවසරය සටහන් විය! අංක ${recipients.length} සඳහා Webhook URL නොමැති බැවින් කාඩ්පතේ ඇති WhatsApp බොත්තම් වලින් යවන්න.`, 'info');
+            renderWeeklyUnpaidApprovalBanner();
+        }
+
+        function clearWeeklyUnpaidApprovalQueue() {
+            saveWeeklyUnpaidQueue([]);
+            renderWeeklyUnpaidApprovalBanner();
+            showToast('හිඟ ගාස්තු අවසර පෝලිම ඉවත් කරන ලදී.', 'info');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(renderWeeklyUnpaidApprovalBanner, 500);
+        });
+    </script>
+
+    <!-- ==================== NEW STUDENT WELCOME WHATSAPP APPROVAL MODAL ==================== -->
+    <div id="welcome-reg-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="w-full max-w-lg glass-panel rounded-3xl p-6 border-2 border-emerald-400/70 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[11px] font-black mb-1.5">
+                        <i class="fa-solid fa-party-horn"></i> සාර්ථක නව ලියාපදිංචිය!
+                    </span>
+                    <h3 class="text-lg font-black text-white">භාරකරුට සතුටින් දැනුම්දීම යවන්න</h3>
+                    <p id="welcome-reg-subtitle" class="text-xs text-slate-300 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeNewStudentWelcomeModal()" class="w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400 font-bold">WhatsApp කණ්ඩායම:</span>
+                    <span id="welcome-reg-group-name" class="text-yellow-300 font-black"></span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-400 font-bold">යවන දුරකථන අංක:</span>
+                    <span id="welcome-reg-phones" class="text-emerald-300 font-mono font-bold"></span>
+                </div>
+            </div>
+
+            <pre id="welcome-reg-preview" class="p-3.5 rounded-2xl bg-slate-950 border border-emerald-500/30 text-xs text-emerald-100 whitespace-pre-wrap font-sans max-h-52 overflow-y-auto leading-relaxed"></pre>
+
+            <div id="welcome-reg-fallback-links" class="hidden flex flex-wrap gap-2"></div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" onclick="approveAndSendWelcomeNotification()" class="flex-1 py-3 px-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> Admin අවසරය දී සියලුම අංක වලට යවන්න
+                </button>
+                <button type="button" onclick="closeNewStudentWelcomeModal()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">
+                    පසුව
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pendingWelcomeRegData = null;
+
+        function getClassGroupInfo(subject, grade, stu = null) {
+            const subj = subject || DEFAULT_SUBJECT;
+            const grd = String(grade);
+            const key = makeSubjGradeKey(subj, grd);
+            const tt = classTimetable[key] || (subj === DEFAULT_SUBJECT ? classTimetable[grd] : null) || {};
+            const autoCfg = (typeof loadMonthlyAutoConfig === 'function') ? loadMonthlyAutoConfig() : { groupConfigs: {} };
+            const gCfg = (autoCfg.groupConfigs && autoCfg.groupConfigs[key]) || {};
+            const groupName = (tt.waGroupName || gCfg.groupName || `ගණිතගෙදර - ${subj} (${grd} ශ්‍රේණිය)`).trim();
+            const groupLink = ((stu && stu.waGroupLink) || tt.waGroupLink || gCfg.waGroupLink || '').trim();
+            const scheduleLabel = tt.label || (tt.dayText ? `${tt.dayText} ${tt.startTime || ''}`.trim() : '');
+            return { groupName, groupLink, scheduleLabel };
+        }
+
+        function formatSriLankaWaNumber(phone) {
+            const clean = String(phone || '').replace(/[^0-9]/g, '');
+            if (!clean) return '';
+            if (clean.startsWith('94')) return clean;
+            if (clean.startsWith('0')) return '94' + clean.slice(1);
+            return '94' + clean;
+        }
+
+        function openNewStudentWelcomeModal(stu) {
+            if (!stu) return;
+            const phones = [];
+            if (stu.phone && String(stu.phone).trim()) phones.push(String(stu.phone).trim());
+            if (stu.phone2 && String(stu.phone2).trim() && String(stu.phone2).trim() !== String(stu.phone || '').trim()) {
+                phones.push(String(stu.phone2).trim());
+            }
+            if (!phones.length) return;
+
+            const subj = getStuSubject(stu);
+            const grd = String(stu.grade);
+            const { groupName, groupLink, scheduleLabel } = getClassGroupInfo(subj, grd, stu);
+
+            const msgLines = [
+                `🎉 *ආයුබෝවන්! ගණිතගෙදර - වල්ගම වෙත සාදරයෙන් පිළිගනිමු!*`,
+                ``,
+                `ඔබගේ දරුවා *${stu.name}* (${stu.id}) අපගේ *${subj} — ${grd} ශ්‍රේණිය* පන්තියට සාර්ථකව සහ සතුටින් ලියාපදිංචි කර ඇති බව සතුටින් දන්වා සිටිමු! 😊✨`,
+                ``,
+                `📌 *සිසු අංකය:* ${stu.id}`,
+                `📘 *විෂය & ශ්‍රේණිය:* ${subj} • ${grd} ශ්‍රේණිය`,
+                scheduleLabel ? `🗓️ *පන්ති වේලාව:* ${scheduleLabel}` : null,
+                `👥 *WhatsApp කණ්ඩායමේ නම:* ${groupName}`,
+                groupLink ? `🔗 *Group Link:* ${groupLink}` : null,
+                ``,
+                `දරුවාගේ අධ්‍යාපන ගමනට අපි හදවතින්ම සුබ පතනවා! 🌟`,
+                `— රොෂාන් මාරඹගේ (077 33 89 479)`
+            ].filter(Boolean);
+
+            const message = msgLines.join('\n');
+            pendingWelcomeRegData = { stu, subject: subj, grade: grd, groupName, groupLink, phones, message };
+
+            const modal = document.getElementById('welcome-reg-modal');
+            const sub = document.getElementById('welcome-reg-subtitle');
+            const gn = document.getElementById('welcome-reg-group-name');
+            const ph = document.getElementById('welcome-reg-phones');
+            const prev = document.getElementById('welcome-reg-preview');
+            const fb = document.getElementById('welcome-reg-fallback-links');
+
+            if (sub) sub.textContent = `${stu.name} (${stu.id}) • ${subj} • ${grd} ශ්‍රේණිය`;
+            if (gn) gn.textContent = groupName;
+            if (ph) ph.textContent = phones.join('  |  ');
+            if (prev) prev.textContent = message;
+            if (fb) {
+                fb.innerHTML = phones.map((p, idx) => {
+                    const intl = formatSriLankaWaNumber(p);
+                    return `<a href="https://wa.me/${intl}?text=${encodeURIComponent(message)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold text-[11px] inline-flex items-center gap-1.5"><i class="fa-brands fa-whatsapp"></i> අංක ${idx + 1}: ${p}</a>`;
+                }).join('');
+                fb.classList.add('hidden');
+            }
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeNewStudentWelcomeModal() {
+            const modal = document.getElementById('welcome-reg-modal');
+            if (modal) modal.classList.add('hidden');
+            pendingWelcomeRegData = null;
+        }
+
+        async function approveAndSendWelcomeNotification() {
+            if (!pendingWelcomeRegData) return;
+            const { stu, subject, grade, groupName, groupLink, phones, message } = pendingWelcomeRegData;
+            const cfg = (typeof loadMonthlyAutoConfig === 'function') ? loadMonthlyAutoConfig() : { webhookUrl: '', apiToken: '' };
+
+            const recipients = phones.map(p => ({
+                studentId: stu.id,
+                studentName: stu.name,
+                subject,
+                grade,
+                groupName,
+                groupLink,
+                phone: p,
+                waNumber: formatSriLankaWaNumber(p),
+                message
+            }));
+
+            if (cfg.webhookUrl) {
+                try {
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (cfg.apiToken) headers['Authorization'] = `Bearer ${cfg.apiToken}`;
+                    const resp = await fetch(cfg.webhookUrl, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify({
+                            event: 'NEW_STUDENT_WELCOME_NOTIFICATION',
+                            approvedByAdminAt: new Date().toISOString(),
+                            groupName,
+                            groupLink,
+                            countNumbers: recipients.length,
+                            recipients
+                        })
+                    });
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    showToast(`${stu.name} ගේ ලියාපදිංචි සුබ පැතුම් පණිවිඩය අංක ${recipients.length} කටම ස්වයංක්‍රීයව යවන ලදී!`, 'success');
+                    closeNewStudentWelcomeModal();
+                    return;
+                } catch (err) {
+                    showToast(`Webhook යැවීම අසාර්ථකයි (${err.message || err}). WhatsApp බොත්තම් විවෘත කෙරේ.`, 'error');
+                }
+            }
+
+            // Fallback when Webhook URL isn't configured: show direct buttons for BOTH numbers and open #1
+            const fb = document.getElementById('welcome-reg-fallback-links');
+            if (fb) fb.classList.remove('hidden');
+            navigator.clipboard?.writeText(message).catch(() => {});
+            const first = recipients[0];
+            if (first && first.waNumber) {
+                window.open(`https://wa.me/${first.waNumber}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+            }
+            if (recipients.length > 1) {
+                showToast(`අංක 1 විවෘත විය! අංක 2 සඳහා පහත WhatsApp බොත්තම click කරන්න.`, 'info');
+            } else {
+                showToast(`Admin අවසරය මත WhatsApp පණිවිඩය විවෘත විය!`, 'success');
+            }
+        }
+    </script>
+
+    <script>
+        // ==================== MIDNIGHT (00:00:00) AUTOMATIC MULTI-COLOR BIRTHDAY PNG ENGINE ====================
+        const BIRTHDAY_SENT_LOG_KEY = 'ganithagedara_birthday_sent_v1';
+        const BIRTHDAY_THEME_PREF_KEY = 'ganithagedara_birthday_theme_v1';
+
+        const BIRTHDAY_THEMES = {
+            maroon_gold: {
+                name: 'රතු-දුඹුරු & රන්වන් (Signature)',
+                bg0: '#881337', bg1: '#58111c', bg2: '#23060a',
+                accent: '#facc15', accentSoft: 'rgba(250, 204, 21, 0.45)',
+                title: '#ffffff', wish: '#fef3c7', pillBg: 'rgba(255,255,255,0.16)',
+                badgeBg: '#3b0b12',
+                sparkles: ['#facc15', '#fde047', '#ffffff', '#fbbf24', '#f472b6']
+            },
+            royal_blue: {
+                name: 'රාජකීය නිල් & අහස් නිල්',
+                bg0: '#1d4ed8', bg1: '#1e3a8a', bg2: '#0f172a',
+                accent: '#38bdf8', accentSoft: 'rgba(56, 189, 248, 0.45)',
+                title: '#ffffff', wish: '#e0f2fe', pillBg: 'rgba(255,255,255,0.16)',
+                badgeBg: '#0c234d',
+                sparkles: ['#38bdf8', '#fde047', '#ffffff', '#7dd3fc', '#a78bfa']
+            },
+            emerald_gold: {
+                name: 'පච්ච කොළ & රන්වන්',
+                bg0: '#047857', bg1: '#064e3b', bg2: '#022c22',
+                accent: '#fbbf24', accentSoft: 'rgba(251, 191, 36, 0.45)',
+                title: '#ffffff', wish: '#d1fae5', pillBg: 'rgba(255,255,255,0.16)',
+                badgeBg: '#023b2c',
+                sparkles: ['#fbbf24', '#34d399', '#ffffff', '#fde047', '#6ee7b7']
+            },
+            purple_rose: {
+                name: 'දම් & රෝස-රන්වන්',
+                bg0: '#7e22ce', bg1: '#4c1d95', bg2: '#1e1b4b',
+                accent: '#f472b6', accentSoft: 'rgba(244, 114, 182, 0.45)',
+                title: '#ffffff', wish: '#fce7f3', pillBg: 'rgba(255,255,255,0.16)',
+                badgeBg: '#2e1065',
+                sparkles: ['#f472b6', '#facc15', '#ffffff', '#c084fc', '#f9a8d4']
+            }
+        };
+
+        function loadBirthdayThemePref() {
+            return localStorage.getItem(BIRTHDAY_THEME_PREF_KEY) || 'AUTO';
+        }
+        function saveBirthdayThemePref(val) {
+            localStorage.setItem(BIRTHDAY_THEME_PREF_KEY, val);
+            renderBirthdayThemeGallery();
+            if (typeof showToast === 'function') {
+                showToast(val === 'AUTO' ? 'උපන්දින PNG වර්ණ ස්වයංක්‍රීයව මාරු වන ලෙස සකසන ලදී!' : `උපන්දින PNG වර්ණය "${BIRTHDAY_THEMES[val]?.name || val}" ලෙස සකසන ලදී!`, 'success');
+            }
+        }
+        function pickBirthdayTheme(stu, forcedTheme = null) {
+            if (forcedTheme && BIRTHDAY_THEMES[forcedTheme]) return BIRTHDAY_THEMES[forcedTheme];
+            const pref = loadBirthdayThemePref();
+            if (pref !== 'AUTO' && BIRTHDAY_THEMES[pref]) return BIRTHDAY_THEMES[pref];
+            const keys = Object.keys(BIRTHDAY_THEMES);
+            const seed = String((stu && stu.id) || '').split('').reduce((a, c) => a + c.charCodeAt(0), new Date().getDate());
+            return BIRTHDAY_THEMES[keys[seed % keys.length]];
+        }
+
+        function loadBirthdaySentLog() {
+            try { return JSON.parse(localStorage.getItem(BIRTHDAY_SENT_LOG_KEY) || '{}') || {}; }
+            catch (e) { return {}; }
+        }
+        function saveBirthdaySentLog(obj) {
+            localStorage.setItem(BIRTHDAY_SENT_LOG_KEY, JSON.stringify(obj));
+        }
+
+        function loadImageFromUrl(src) {
+            return new Promise((resolve) => {
+                if (!src) { resolve(null); return; }
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+        }
+
+        async function generateBirthdayGreetingImageDataUrl(stu, forcedTheme = null) {
+            const t = pickBirthdayTheme(stu, forcedTheme);
+            const width = 1080;
+            const height = 1080;
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            // Rich Gradient Background
+            const bgGrad = ctx.createRadialGradient(width / 2, 320, 80, width / 2, height / 2, 760);
+            bgGrad.addColorStop(0, t.bg0);
+            bgGrad.addColorStop(0.55, t.bg1);
+            bgGrad.addColorStop(1, t.bg2);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Outer Double Border
+            ctx.strokeStyle = t.accent;
+            ctx.lineWidth = 10;
+            ctx.strokeRect(32, 32, width - 64, height - 64);
+            ctx.strokeStyle = t.accentSoft;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(48, 48, width - 96, height - 96);
+
+            // Decorative Festive Confetti Sparkles
+            const sparklePts = [
+                [120, 140, 11], [960, 160, 13], [160, 320, 8], [920, 300, 9],
+                [130, 820, 12], [940, 800, 11], [210, 210, 7], [870, 220, 8],
+                [190, 680, 7], [890, 690, 9], [280, 120, 6], [800, 115, 7],
+                [115, 520, 6], [965, 540, 6]
+            ];
+            sparklePts.forEach(([x, y, r], i) => {
+                ctx.fillStyle = t.sparkles[i % t.sparkles.length];
+                ctx.globalAlpha = 0.78;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Header: Graphic3.svg logo (pure white) + වල්ගම ගණිතගෙදර
+            const logoImg = (typeof loadGGLogoAsImage === 'function') ? await loadGGLogoAsImage('#ffffff') : null;
+            if (logoImg) {
+                const lw = 225;
+                const lh = lw * (1076 / 2069);
+                ctx.drawImage(logoImg, (width - lw) / 2, 74, lw, lh);
+            }
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = t.accent;
+            ctx.font = 'bold 34px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText("වල්ගම ගණිතගෙදරින් සු'පැතුම්", width / 2, 238);
+
+            // Main Birthday Title
+            ctx.fillStyle = t.title;
+            ctx.font = 'bold 62px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText('සුභ උපන්දිනයක් වේවා...', width / 2, 336);
+
+            // Student Photo Circle or Festive Icon
+            const centerY = 485;
+            const radius = 105;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(width / 2, centerY, radius + 8, 0, Math.PI * 2);
+            ctx.fillStyle = t.accent;
+            ctx.fill();
+            ctx.closePath();
+
+            const photoImg = stu && stu.photo ? await loadImageFromUrl(stu.photo) : null;
+            if (photoImg) {
+                ctx.beginPath();
+                ctx.arc(width / 2, centerY, radius, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(photoImg, width / 2 - radius, centerY - radius, radius * 2, radius * 2);
+            } else {
+                ctx.beginPath();
+                ctx.arc(width / 2, centerY, radius, 0, Math.PI * 2);
+                ctx.fillStyle = t.badgeBg;
+                ctx.fill();
+                ctx.fillStyle = t.accent;
+                ctx.font = 'bold 88px sans-serif';
+                ctx.fillText('🎂', width / 2, centerY + 30);
+            }
+            ctx.restore();
+
+            // Student Name & Details
+            const subj = stu ? getStuSubject(stu) : DEFAULT_SUBJECT;
+            const stuName = (stu && stu.name) ? stu.name : 'කවිඳු සංකල්ප';
+            const stuId = (stu && stu.id) ? stu.id : 'STU001';
+            const stuGrade = (stu && stu.grade) ? stu.grade : '11';
+
+            ctx.fillStyle = t.accent;
+            ctx.font = 'bold 54px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText(String(stuName), width / 2, 668);
+
+            ctx.fillStyle = t.pillBg;
+            ctx.beginPath();
+            ctx.roundRect(width / 2 - 270, 694, 540, 56, 28);
+            ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 26px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText(`${stuId}  •  ${subj}  •  ${stuGrade} ශ්‍රේණිය`, width / 2, 731);
+
+            // Heartfelt Sinhala Wish
+            ctx.fillStyle = t.wish;
+            ctx.font = '600 28px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText('"ඔබ උත්සාහවන්තයෙක් නම් කිසිඳු වර්ෂයක් අසුභ නොවේ"', width / 2, 836);
+
+            // Signature Footer: රොෂාන් මාරඹගේ ගුරුතුමා
+            ctx.fillStyle = t.accent;
+            ctx.fillRect(140, 908, width - 280, 3);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 34px "Noto Sans Sinhala", "Inter", sans-serif';
+            ctx.fillText('රොෂාන් මාරඹගේ', width / 2, 962);
+            ctx.fillStyle = t.accent;
+            ctx.font = 'bold 24px "Inter", "Noto Sans Sinhala", sans-serif';
+            ctx.fillText('වල්ගම - ගණිතගෙදර - 077 33 89 479', width / 2, 1004);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        async function downloadBirthdaySamplePng(themeKey) {
+            const stu = (students && students[0]) || { id: 'STU001', name: 'කවිඳු සංකල්ප', subject: DEFAULT_SUBJECT, grade: '11' };
+            const url = await generateBirthdayGreetingImageDataUrl(stu, themeKey);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `GanithaGedara_Birthday_${themeKey}.png`;
+            a.click();
+            if (typeof showToast === 'function') showToast(`${BIRTHDAY_THEMES[themeKey]?.name || themeKey} PNG බාගත විය!`, 'success');
+        }
+
+        async function renderBirthdayThemeGallery() {
+            const wrap = document.getElementById('bday-theme-gallery-grid');
+            const sel = document.getElementById('bday-theme-select');
+            if (sel) sel.value = loadBirthdayThemePref();
+            if (!wrap) return;
+            const stu = (students && students[0]) || { id: 'STU001', name: 'කවිඳු සංකල්ප', subject: DEFAULT_SUBJECT, grade: '11' };
+            const keys = Object.keys(BIRTHDAY_THEMES);
+            const pref = loadBirthdayThemePref();
+            const cards = await Promise.all(keys.map(async (k) => {
+                const url = await generateBirthdayGreetingImageDataUrl(stu, k);
+                const active = pref === k ? 'ring-2 ring-yellow-400 border-yellow-400' : 'border-slate-700';
+                return `
+                    <div class="rounded-2xl bg-slate-950/90 border ${active} p-2 space-y-1.5">
+                        <img src="${url}" alt="${BIRTHDAY_THEMES[k].name}" class="w-full rounded-xl shadow">
+                        <div class="text-[10px] font-bold text-slate-200 text-center truncate">${BIRTHDAY_THEMES[k].name}</div>
+                        <div class="grid grid-cols-2 gap-1">
+                            <button type="button" onclick="saveBirthdayThemePref('${k}')" class="py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-yellow-300 font-bold text-[10px] cursor-pointer">තෝරන්න</button>
+                            <button type="button" onclick="downloadBirthdaySamplePng('${k}')" class="py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] cursor-pointer">PNG</button>
+                        </div>
+                    </div>
+                `;
+            }));
+            wrap.innerHTML = cards.join('');
+        }
+
+        async function dispatchStudentBirthdayToGroup(stu, isManualTest = false) {
+            if (!stu) return false;
+            const cfg = (typeof loadMonthlyAutoConfig === 'function') ? loadMonthlyAutoConfig() : { webhookUrl: '', apiToken: '', groupConfigs: {} };
+            const subj = getStuSubject(stu);
+            const grd = String(stu.grade);
+            const grp = (typeof getClassGroupInfo === 'function') ? getClassGroupInfo(subj, grd, stu) : { groupName: `වල්ගම ගණිතගෙදර - ${subj} (${grd})`, groupLink: '' };
+            const key = makeSubjGradeKey(subj, grd);
+            const groupId = (cfg.groupConfigs && cfg.groupConfigs[key] && cfg.groupConfigs[key].groupId) || '';
+
+            const imageBase64 = await generateBirthdayGreetingImageDataUrl(stu);
+            const caption = [
+                `🎉 *වල්ගම ගණිතගෙදරින් සු'පැතුම්*\n🎂 *සුභ උපන්දිනයක් වේවා... ${stu.name}!*`,
+                ``,
+                `"ඔබ උත්සාහවන්තයෙක් නම් කිසිඳු වර්ෂයක් අසුභ නොවේ"\n(${stu.id} • ${subj} • ${grd} ශ්‍රේණිය)`,
+                ``,
+                `*රොෂාන් මාරඹගේ*`,
+                `වල්ගම - ගණිතගෙදර - 077 33 89 479`
+            ].join('\n');
+
+            const yearKey = `${new Date().getFullYear()}|${stu.id}`;
+            const sentLog = loadBirthdaySentLog();
+
+            if (!cfg.webhookUrl) {
+                if (isManualTest) {
+                    const a = document.createElement('a');
+                    a.href = imageBase64;
+                    a.download = `Birthday_${stu.id}.png`;
+                    a.click();
+                    showToast(`${stu.name} උපන්දින PNG පින්තූරය බාගත විය! (Webhook URL සකසා නොමැත)`, 'info');
+                }
+                return false;
+            }
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (cfg.apiToken) headers['Authorization'] = `Bearer ${cfg.apiToken}`;
+                const resp = await fetch(cfg.webhookUrl, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        event: 'STUDENT_BIRTHDAY_GREETING',
+                        format: 'PNG',
+                        silentAutoDispatch: true,
+                        isManualTest,
+                        studentId: stu.id,
+                        studentName: stu.name,
+                        dob: stu.dob || '',
+                        subject: subj,
+                        grade: grd,
+                        groupName: grp.groupName,
+                        groupId,
+                        waGroupLink: grp.groupLink,
+                        caption,
+                        imageBase64,
+                        sentAt: new Date().toISOString()
+                    })
+                });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                if (!isManualTest) {
+                    sentLog[yearKey] = { at: new Date().toISOString(), status: 'SENT', groupName: grp.groupName };
+                    saveBirthdaySentLog(sentLog);
+                }
+                return true;
+            } catch (err) {
+                sentLog[yearKey] = { at: new Date().toISOString(), status: 'FAILED', error: String(err.message || err) };
+                saveBirthdaySentLog(sentLog);
+                return false;
+            }
+        }
+
+        async function checkAndDispatchTodayBirthdays() {
+            const now = new Date();
+            const mmdd = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const yearStr = String(now.getFullYear());
+            const sentLog = loadBirthdaySentLog();
+
+            for (const stu of (students || [])) {
+                if (!stu || !stu.dob || !/^\d{4}-\d{2}-\d{2}$/.test(stu.dob)) continue;
+                const stuMmDd = stu.dob.slice(5, 10);
+                if (stuMmDd !== mmdd) continue;
+                const logKey = `${yearStr}|${stu.id}`;
+                if (sentLog[logKey] && sentLog[logKey].status === 'SENT') continue;
+                await dispatchStudentBirthdayToGroup(stu, false);
+            }
+        }
+
+        function scheduleNextMidnightBirthdayCheck() {
+            const now = new Date();
+            const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 500);
+            const msUntilMidnight = Math.max(1000, nextMidnight.getTime() - now.getTime());
+            setTimeout(async () => {
+                await checkAndDispatchTodayBirthdays();
+                scheduleNextMidnightBirthdayCheck();
+            }, msUntilMidnight);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                renderBirthdayThemeGallery();
+                checkAndDispatchTodayBirthdays();
+                scheduleNextMidnightBirthdayCheck();
+            }, 1000);
+            setInterval(checkAndDispatchTodayBirthdays, 30000);
+        });
+    </script>
+
+    <!-- ==================== 12-MONTH STUDENT FEE HISTORY MODAL ==================== -->
+    <div id="fee-history-12m-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="w-full max-w-2xl glass-panel rounded-3xl p-6 border-2 border-purple-400/60 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-black text-white flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-purple-400"></i> පසුගිය මාස 12 ගාස්තු විස්තර
+                    </h3>
+                    <p id="fee12m-stu-subtitle" class="text-xs text-slate-300 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeFeeHistory12mModal()" class="w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <select id="fee12m-subject-select" onchange="renderFeeHistory12mGrid()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
+                    <option value="ගණිතය">ගණිතය</option>
+                    <option value="විද්‍යාව">විද්‍යාව</option>
+                    <option value="ICT">ICT</option>
+                    <option value="සංගීතය">සංගීතය</option>
+                    <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                </select>
+                <select id="fee12m-grade-select" onchange="renderFeeHistory12mGrid()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
+                    <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
+                    <option value="6">6 ශ්‍රේණිය</option><option value="7">7 ශ්‍රේණිය</option><option value="8">8 ශ්‍රේණිය</option>
+                    <option value="9">9 ශ්‍රේණිය</option><option value="10">10 ශ්‍රේණිය</option><option value="11">11 ශ්‍රේණිය</option>
+                    <option value="12">12 ශ්‍රේණිය</option><option value="13">13 ශ්‍රේණිය</option>
+                </select>
+                <span id="fee12m-summary-badge" class="ml-auto text-xs font-black text-emerald-300"></span>
+            </div>
+            <p class="text-[11px] text-slate-400">ඕනෑම මාසයක් click කර <span class="text-emerald-300 font-bold">PAID</span> / <span class="text-red-300 font-bold">UNPAID</span> ලෙස යාවත්කාලීන කළ හැක.</p>
+            <div id="fee12m-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 12-MONTH FEE HISTORY & FINANCE SUMMARY ENGINE ====================
+        let activeFee12mStudentId = null;
+
+        function populateActiveMonthSelect12m() {
+            const sel = document.getElementById('active-month-select');
+            if (!sel) return;
+            const cur = currentMonth || '2026-12';
+            sel.innerHTML = ALL_MONTHS_ORDER.map(mk => {
+                const label = MONTH_FULL_NAMES[mk] || mk;
+                return `<option value="${mk}" class="bg-slate-900" ${mk === cur ? 'selected' : ''}>${label}</option>`;
+            }).join('');
+        }
+
+        function getPast12MonthsList() {
+            const curIdx = ALL_MONTHS_ORDER.indexOf(currentMonth);
+            const endIdx = curIdx >= 0 ? curIdx : ALL_MONTHS_ORDER.length - 1;
+            const startIdx = Math.max(0, endIdx - 11);
+            return ALL_MONTHS_ORDER.slice(startIdx, endIdx + 1).reverse(); // newest first
+        }
+
+        function openFeeHistory12mModal(stuId) {
+            const stu = students.find(s => s.id === stuId);
+            if (!stu) return;
+            activeFee12mStudentId = stu.id;
+            const sub = document.getElementById('fee12m-stu-subtitle');
+            const sSel = document.getElementById('fee12m-subject-select');
+            const gSel = document.getElementById('fee12m-grade-select');
+            if (sub) sub.textContent = `${stu.id} • ${stu.name}`;
+            if (sSel) sSel.value = getStuSubject(stu);
+            if (gSel) gSel.value = String(stu.grade);
+            renderFeeHistory12mGrid();
+            document.getElementById('fee-history-12m-modal')?.classList.remove('hidden');
+        }
+
+        function closeFeeHistory12mModal() {
+            document.getElementById('fee-history-12m-modal')?.classList.add('hidden');
+            activeFee12mStudentId = null;
+        }
+
+        function renderFeeHistory12mGrid() {
+            const grid = document.getElementById('fee12m-grid');
+            const badge = document.getElementById('fee12m-summary-badge');
+            if (!grid || !activeFee12mStudentId) return;
+            const stu = students.find(s => s.id === activeFee12mStudentId);
+            if (!stu) return;
+            const subj = document.getElementById('fee12m-subject-select')?.value || getStuSubject(stu);
+            const grd = document.getElementById('fee12m-grade-select')?.value || String(stu.grade);
+            const { bucket, isPrimary } = ensureSubjGradeBucket(stu, subj, grd);
+            const paidSet = new Set(bucket.paidMonths || []);
+            const feeVal = Number(bucket.monthlyFee || (isPrimary ? stu.monthlyFee : getFeeForSubjGrade(subj, grd)) || 0);
+            const months12 = getPast12MonthsList();
+
+            let paidCount = 0;
+            grid.innerHTML = months12.map(mk => {
+                const isPaid = stu.isFreeCard || paidSet.has(mk);
+                if (isPaid) paidCount++;
+                const cls = stu.isFreeCard
+                    ? 'bg-indigo-950/60 border-indigo-400/50 text-indigo-200'
+                    : (isPaid
+                        ? 'bg-emerald-950/70 border-emerald-400/60 text-emerald-200 hover:bg-emerald-900/70'
+                        : 'bg-red-950/60 border-red-400/50 text-red-200 hover:bg-red-900/70');
+                const statusTxt = stu.isFreeCard ? 'FREE CARD' : (isPaid ? '✓ PAID' : '✗ UNPAID');
+                return `
+                    <button type="button" onclick="toggleStudentMonthPaid('${stu.id}','${subj}','${grd}','${mk}')" class="p-3 rounded-2xl border ${cls} text-left transition cursor-pointer">
+                        <div class="text-[11px] font-bold opacity-85">${MONTH_FULL_NAMES[mk] || mk}</div>
+                        <div class="text-sm font-black mt-1">${statusTxt}</div>
+                        <div class="text-[10px] font-mono opacity-80 mt-0.5">රු. ${stu.isFreeCard ? 0 : feeVal.toLocaleString()}</div>
+                    </button>
+                `;
+            }).join('');
+
+            if (badge) {
+                badge.textContent = stu.isFreeCard
+                    ? 'FREE CARD (ගාස්තු රහිත)'
+                    : `ගෙවූ මාස: ${paidCount} / ${months12.length}  •  මුළු: රු. ${(paidCount * feeVal).toLocaleString()}`;
+            }
+        }
+
+        function toggleStudentMonthPaid(stuId, subj, grd, mk) {
+            const stu = students.find(s => s.id === stuId);
+            if (!stu || stu.isFreeCard) return;
+            const { bucket, isPrimary } = ensureSubjGradeBucket(stu, subj, grd);
+            if (!Array.isArray(bucket.paidMonths)) bucket.paidMonths = [];
+            const idx = bucket.paidMonths.indexOf(mk);
+            if (idx >= 0) bucket.paidMonths.splice(idx, 1);
+            else bucket.paidMonths.push(mk);
+            if (isPrimary) syncPrimaryBucketToLegacy(stu, bucket);
+            persistData();
+            refreshAllUI();
+            renderFeeHistory12mGrid();
+            renderFinance12MonthFees();
+        }
+
+        function renderFinance12MonthFees() {
+            const tbody = document.getElementById('fin-12m-fees-tbody');
+            if (!tbody) return;
+            const subjFilter = document.getElementById('fin-12m-subject-filter')?.value || 'ALL';
+            const months12 = getPast12MonthsList();
+            const list = students.filter(s => !s.isFreeCard && (subjFilter === 'ALL' || getStuSubject(s) === subjFilter));
+
+            tbody.innerHTML = months12.map(mk => {
+                let paidCount = 0, unpaidCount = 0, collected = 0, pending = 0;
+                list.forEach(stu => {
+                    const subj = getStuSubject(stu);
+                    const grd = String(stu.grade);
+                    const key = makeSubjGradeKey(subj, grd);
+                    const bucket = stu.subjGradeData && stu.subjGradeData[key];
+                    const paidArr = bucket ? (bucket.paidMonths || []) : (stu.paidMonths || []);
+                    const fee = Number(stu.monthlyFee || 0);
+                    if (paidArr.includes(mk)) { paidCount++; collected += fee; }
+                    else { unpaidCount++; pending += fee; }
+                });
+                const total = paidCount + unpaidCount;
+                const pct = total ? Math.round((paidCount / total) * 100) : 0;
+                const isCur = mk === currentMonth ? 'bg-yellow-500/10' : '';
+                return `
+                    <tr class="${isCur} hover:bg-slate-900/70">
+                        <td class="py-2.5 px-3 font-bold text-white">${MONTH_FULL_NAMES[mk] || mk} ${mk === currentMonth ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-yellow-400 text-slate-950 text-[9px] font-black">දැන්</span>' : ''}</td>
+                        <td class="py-2.5 px-3 text-center font-black text-emerald-400">${paidCount}</td>
+                        <td class="py-2.5 px-3 text-center font-black text-red-400">${unpaidCount}</td>
+                        <td class="py-2.5 px-3 text-right font-mono font-bold text-emerald-300">රු. ${collected.toLocaleString()}</td>
+                        <td class="py-2.5 px-3 text-right font-mono font-bold text-red-300">රු. ${pending.toLocaleString()}</td>
+                        <td class="py-2.5 px-3 text-center font-black text-yellow-300">${pct}%</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        const _origRenderFin = window.renderFinanceAndTimetable;
+        if (typeof _origRenderFin === 'function') {
+            window.renderFinanceAndTimetable = function() {
+                _origRenderFin.apply(this, arguments);
+                renderFinance12MonthFees();
+            };
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            populateActiveMonthSelect12m();
+            setTimeout(renderFinance12MonthFees, 400);
+        });
+    </script>
 </body>
 </html>
