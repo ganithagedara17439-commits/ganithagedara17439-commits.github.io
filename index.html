@@ -2288,6 +2288,9 @@
                     students[idx] = { ...students[idx], subject, grade, name, phone, phone2, dob, waGroupLink, isFreeCard, monthlyFee, broughtForwardArrears, photo };
                 }
                 showToast(`${name} ගේ තොරතුරු යාවත්කාලීන විය!`, 'success');
+                if (idx !== -1 && typeof maybeTriggerInstantBirthdayOnEnroll === 'function') {
+                    maybeTriggerInstantBirthdayOnEnroll(students[idx]);
+                }
             } else {
                 if (students.some(s => s.id.toUpperCase() === id)) {
                     showToast(`මෙම ID අංකය (${id}) දැනටමත් පවතී!`, 'error');
@@ -2306,6 +2309,9 @@
                 persistData();
                 refreshAllUI();
                 closeStudentModal();
+                if (typeof maybeTriggerInstantBirthdayOnEnroll === 'function') {
+                    maybeTriggerInstantBirthdayOnEnroll(newStuObj);
+                }
                 if (typeof openNewStudentWelcomeModal === 'function') {
                     setTimeout(() => openNewStudentWelcomeModal(newStuObj), 180);
                 }
@@ -5664,6 +5670,28 @@
                 if (sentLog[logKey] && sentLog[logKey].status === 'SENT') continue;
                 await dispatchStudentBirthdayToGroup(stu, false);
             }
+        }
+
+        function maybeTriggerInstantBirthdayOnEnroll(stu) {
+            if (!stu || !stu.dob || !/^\d{4}-\d{2}-\d{2}$/.test(stu.dob)) return false;
+            const nowD = new Date();
+            const todayMmDd = `${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+            if (stu.dob.slice(5, 10) !== todayMmDd) return false;
+            const yrKey = `${nowD.getFullYear()}|${stu.id}`;
+            const sentLog = loadBirthdaySentLog();
+            if (sentLog[yrKey] && sentLog[yrKey].status === 'SENT') return false;
+            setTimeout(() => {
+                dispatchStudentBirthdayToGroup(stu, false).then(ok => {
+                    if (typeof showToast === 'function') {
+                        if (ok) {
+                            showToast(`🎂 ${stu.name} ගේ උපන්දිනය අදයි! සුභ පැතුම් PNG එක WhatsApp කණ්ඩායමට ස්වයංක්‍රීයව යවන ලදී!`, 'success');
+                        } else {
+                            showToast(`🎂 ${stu.name} ගේ උපන්දිනය අදයි! (Webhook URL නොමැති නම් WhatsApp Hub හි PNG බාගත හැක)`, 'info');
+                        }
+                    }
+                });
+            }, 220);
+            return true;
         }
 
         function scheduleNextMidnightBirthdayCheck() {
