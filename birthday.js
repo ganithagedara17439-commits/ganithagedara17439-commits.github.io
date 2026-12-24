@@ -1,5 +1,5 @@
 // ==================== MIDNIGHT (00:00:00) AUTOMATIC MULTI-COLOR BIRTHDAY PNG ENGINE ====================
-// File name: birthday.js
+// File name: birthday.js (With Strict Yearly Deduplication — No Duplicate Greetings!)
 
 const BIRTHDAY_SENT_LOG_KEY = 'ganithagedara_birthday_sent_v1';
 const BIRTHDAY_THEME_PREF_KEY = 'ganithagedara_birthday_theme_v1';
@@ -38,6 +38,28 @@ const BIRTHDAY_THEMES = {
         sparkles: ['#f472b6', '#facc15', '#ffffff', '#c084fc', '#f9a8d4']
     }
 };
+
+// Strict check: has this student already been greeted this year?
+function isBirthdayAlreadyGreetedThisYear(stuId) {
+    const yearStr = String(new Date().getFullYear());
+    const logKey = `${yearStr}|${stuId}`;
+    const sentLog = loadBirthdaySentLog();
+    return Boolean(sentLog[logKey] && sentLog[logKey].status === 'SENT');
+}
+
+// Mark student as greeted for the current year (prevents any duplicate)
+function markBirthdayGreetedThisYear(stuId, mode = 'MANUAL', groupName = '') {
+    const yearStr = String(new Date().getFullYear());
+    const logKey = `${yearStr}|${stuId}`;
+    const sentLog = loadBirthdaySentLog();
+    sentLog[logKey] = {
+        at: new Date().toISOString(),
+        status: 'SENT',
+        mode,
+        groupName
+    };
+    saveBirthdaySentLog(sentLog);
+}
 
 function loadBirthdayThemePref() {
     return localStorage.getItem(BIRTHDAY_THEME_PREF_KEY) || 'AUTO';
@@ -239,6 +261,15 @@ async function renderBirthdayThemeGallery() {
 
 async function dispatchStudentBirthdayToGroup(stu, isManualTest = false, forcedTheme = null) {
     if (!stu) return false;
+
+    // BLOCK DUPLICATE GREETING FOR THE SAME STUDENT IN THE SAME YEAR
+    if (!isManualTest && isBirthdayAlreadyGreetedThisYear(stu.id)) {
+        if (typeof showToast === 'function') {
+            showToast(`අවහිර කෙරිණි: ${stu.name} (${stu.id}) ගේ මෙම වසරේ උපන්දින සුභ පැතුම දැනටමත් යවා ඇත!`, 'info');
+        }
+        return false;
+    }
+
     const cfg = (typeof loadMonthlyAutoConfig === 'function') ? loadMonthlyAutoConfig() : { webhookUrl: '', apiToken: '', groupConfigs: {} };
     const subj = getStuSubject(stu);
     const grd = String(stu.grade);
@@ -255,9 +286,6 @@ async function dispatchStudentBirthdayToGroup(stu, isManualTest = false, forcedT
         `*රොෂාන් මාරඹගේ*`,
         `වල්ගම - ගණිතගෙදර - 077 33 89 479`
     ].join('\n');
-
-    const yearKey = `${new Date().getFullYear()}|${stu.id}`;
-    const sentLog = loadBirthdaySentLog();
 
     if (!cfg.webhookUrl) {
         if (typeof openBirthdayInstantModal === 'function') {
@@ -297,11 +325,12 @@ async function dispatchStudentBirthdayToGroup(stu, isManualTest = false, forcedT
         });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         if (!isManualTest) {
-            sentLog[yearKey] = { at: new Date().toISOString(), status: 'SENT', groupName: grp.groupName };
-            saveBirthdaySentLog(sentLog);
+            markBirthdayGreetedThisYear(stu.id, 'WEBHOOK', grp.groupName);
         }
         return true;
     } catch (err) {
+        const yearKey = `${new Date().getFullYear()}|${stu.id}`;
+        const sentLog = loadBirthdaySentLog();
         sentLog[yearKey] = { at: new Date().toISOString(), status: 'FAILED', error: String(err.message || err) };
         saveBirthdaySentLog(sentLog);
         return false;
@@ -318,7 +347,10 @@ function isAdminDashboardVisible() {
 function updateTodayBirthdayBadge() {
     const badge = document.getElementById('today-bday-count-badge');
     const btn = document.getElementById('btn-today-birthdays');
-    const count = (typeof getTodayBirthdayStudents === 'function') ? getTodayBirthdayStudents().length : 0;
+    // Only count students who have NOT been greeted yet this year
+    const count = (typeof getTodayBirthdayStudents === 'function')
+        ? getTodayBirthdayStudents().filter(s => !isBirthdayAlreadyGreetedThisYear(s.id)).length
+        : 0;
     if (badge) badge.textContent = String(count);
     if (btn) {
         btn.classList.toggle('animate-pulse', count > 0);
@@ -330,6 +362,8 @@ function updateTodayBirthdayBadge() {
 function openTodayBirthdaysManually() {
     updateTodayBirthdayBadge();
     const todayAll = getTodayBirthdayStudents();
+    const dueOnly = todayAll.filter(s => !isBirthdayAlreadyGreetedThisYear(s.id));
+
     if (!todayAll.length) {
         const nowD = new Date();
         const mmdd = `${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
@@ -338,7 +372,13 @@ function openTodayBirthdaysManually() {
         }
         return;
     }
-    openBirthdayApprovalModalForStudents(todayAll);
+    if (!dueOnly.length) {
+        if (typeof showToast === 'function') {
+            showToast(`අද උපන්දින ඇති සියලුම සිසුන්ට මෙම වසරේ සුභ පැතුම් දැනටමත් යවා ඇත!`, 'success');
+        }
+        return;
+    }
+    openBirthdayApprovalModalForStudents(dueOnly);
 }
 
 function openBirthdayTestPreview() {
@@ -354,14 +394,12 @@ async function checkAndDispatchTodayBirthdays() {
     const now = new Date();
     const mmdd = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const yearStr = String(now.getFullYear());
-    const sentLog = loadBirthdaySentLog();
     const themeKeys = Object.keys(BIRTHDAY_THEMES);
 
     const dueToday = (students || []).filter(stu => {
         if (!stu || !stu.dob || !/^\d{4}-\d{2}-\d{2}$/.test(stu.dob)) return false;
         if (stu.dob.slice(5, 10) !== mmdd) return false;
-        const logKey = `${yearStr}|${stu.id}`;
-        return !(sentLog[logKey] && sentLog[logKey].status === 'SENT');
+        return !isBirthdayAlreadyGreetedThisYear(stu.id);
     });
 
     if (!dueToday.length) return;
@@ -387,9 +425,7 @@ function maybeTriggerInstantBirthdayOnEnroll(stu) {
     const nowD = new Date();
     const todayMmDd = `${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
     if (stu.dob.slice(5, 10) !== todayMmDd) return false;
-    const yrKey = `${nowD.getFullYear()}|${stu.id}`;
-    const sentLog = loadBirthdaySentLog();
-    if (sentLog[yrKey] && sentLog[yrKey].status === 'SENT') return false;
+    if (isBirthdayAlreadyGreetedThisYear(stu.id)) return false;
     setTimeout(() => {
         dispatchStudentBirthdayToGroup(stu, false).then(ok => {
             if (typeof showToast === 'function') {
@@ -414,8 +450,31 @@ function scheduleNextMidnightBirthdayCheck() {
     }, msUntilMidnight);
 }
 
+// Wrap Copy / Share / Download actions so manual sends are ALSO locked for this year!
 document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
+        const origCopy = window.copyAndOpenSingleBirthdayGroup;
+        if (typeof origCopy === 'function') {
+            window.copyAndOpenSingleBirthdayGroup = async function(idx) {
+                const it = (typeof pendingBirthdayApprovalItems !== 'undefined') ? pendingBirthdayApprovalItems[idx] : null;
+                if (it && it.stu) {
+                    markBirthdayGreetedThisYear(it.stu.id, 'MANUAL_COPY', it.grp?.groupName || '');
+                    updateTodayBirthdayBadge();
+                }
+                return origCopy.apply(this, arguments);
+            };
+        }
+        const origShare = window.shareSingleBirthdayItem;
+        if (typeof origShare === 'function') {
+            window.shareSingleBirthdayItem = async function(idx) {
+                const it = (typeof pendingBirthdayApprovalItems !== 'undefined') ? pendingBirthdayApprovalItems[idx] : null;
+                if (it && it.stu) {
+                    markBirthdayGreetedThisYear(it.stu.id, 'MANUAL_SHARE', it.grp?.groupName || '');
+                    updateTodayBirthdayBadge();
+                }
+                return origShare.apply(this, arguments);
+            };
+        }
         renderBirthdayThemeGallery();
         checkAndDispatchTodayBirthdays();
         scheduleNextMidnightBirthdayCheck();
