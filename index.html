@@ -5686,12 +5686,13 @@
             const sentLog = loadBirthdaySentLog();
 
             if (!cfg.webhookUrl) {
-                if (isManualTest) {
+                if (typeof openBirthdayInstantModal === 'function') {
+                    openBirthdayInstantModal(stu, imageBase64, caption, grp);
+                } else if (isManualTest) {
                     const a = document.createElement('a');
                     a.href = imageBase64;
                     a.download = `Birthday_${stu.id}.png`;
                     a.click();
-                    showToast(`${stu.name} උපන්දින PNG පින්තූරය බාගත විය! (Webhook URL සකසා නොමැත)`, 'info');
                 }
                 return false;
             }
@@ -6360,6 +6361,73 @@
             const clean = String(stu.phone || '').replace(/[^0-9]/g, '');
             const intl = clean.startsWith('94') ? clean : (clean.startsWith('0') ? '94' + clean.slice(1) : '94' + clean);
             window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+        }
+    </script>
+
+    <!-- ==================== INSTANT BIRTHDAY GREETING PREVIEW & SEND MODAL ==================== -->
+    <div id="birthday-instant-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+        <div class="w-full max-w-md glass-panel rounded-3xl p-5 border-2 border-pink-400/70 shadow-2xl space-y-3">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/50 text-pink-200 text-[10px] font-black mb-1">
+                        🎂 අද උපන්දිනය!
+                    </span>
+                    <h3 id="bday-inst-title" class="text-base font-black text-white"></h3>
+                </div>
+                <button type="button" onclick="closeBirthdayInstantModal()" class="w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <img id="bday-inst-img" class="w-full rounded-2xl border border-yellow-400/40 shadow-xl" alt="Birthday Greeting PNG">
+            <p class="text-[11px] text-amber-200 bg-amber-950/60 border border-amber-500/30 rounded-xl p-2.5 leading-relaxed">
+                <strong>Webhook URL එකක්</strong> සකසා නොමැති නිසා ස්වයංක්‍රීයව background එකෙන් යැවිය නොහැක. පහත බොත්තම් වලින් PNG එක බාගෙන WhatsApp කණ්ඩායමට ක්ෂණිකව යවන්න.
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="downloadBirthdayInstantPng()" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-download"></i> PNG බාගන්න
+                </button>
+                <button type="button" onclick="openBirthdayInstantWhatsApp()" class="py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp විවෘත කරන්න
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let activeBirthdayInstantCtx = null;
+
+        function openBirthdayInstantModal(stu, imageBase64, caption, grp) {
+            activeBirthdayInstantCtx = { stu, imageBase64, caption, grp };
+            const t = document.getElementById('bday-inst-title');
+            const img = document.getElementById('bday-inst-img');
+            if (t) t.textContent = `${stu.name} (${stu.id}) — උපන්දින සුභ පැතුම් PNG`;
+            if (img) img.src = imageBase64;
+            document.getElementById('birthday-instant-modal')?.classList.remove('hidden');
+        }
+
+        function closeBirthdayInstantModal() {
+            document.getElementById('birthday-instant-modal')?.classList.add('hidden');
+        }
+
+        function downloadBirthdayInstantPng() {
+            if (!activeBirthdayInstantCtx) return;
+            const { stu, imageBase64 } = activeBirthdayInstantCtx;
+            const a = document.createElement('a');
+            a.href = imageBase64;
+            a.download = `Birthday_${stu.id}.png`;
+            a.click();
+            if (typeof showToast === 'function') showToast(`${stu.name} උපන්දින PNG පින්තූරය බාගත විය!`, 'success');
+        }
+
+        function openBirthdayInstantWhatsApp() {
+            if (!activeBirthdayInstantCtx) return;
+            const { stu, caption, grp } = activeBirthdayInstantCtx;
+            navigator.clipboard?.writeText(caption).catch(() => {});
+            const targetUrl = (grp && grp.groupLink)
+                ? grp.groupLink
+                : `https://wa.me/?text=${encodeURIComponent(caption)}`;
+            window.open(targetUrl, '_blank', 'noopener,noreferrer');
+            if (typeof showToast === 'function') showToast('සුභ පැතුම් පණිවිඩය Copy විය! WhatsApp Group එකේ Paste කර PNG එක යවන්න.', 'success');
         }
     </script>
 </body>
