@@ -1,5 +1,5 @@
 // ==================== Ganithagedara Modular DB Backup & Restore ====================
-// Save as: db_backup.js
+// File name: db_backup.js
 
 function ggDownloadJson(obj, fileName) {
     const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
