@@ -243,6 +243,11 @@
                     <i class="fa-solid fa-user-graduate"></i> <span class="hidden sm:inline">Student Portal</span>
                 </button>
 
+                <!-- Today Birthdays Quick Button -->
+                <button onclick="openTodayBirthdaysManually()" id="btn-today-birthdays" class="px-3.5 py-2 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/50 text-xs font-bold text-pink-200 transition flex items-center gap-1.5 cursor-pointer" title="අද උපන්දින බලන්න සහ සුභ පැතුම යවන්න">
+                    <span>🎂</span> <span class="hidden sm:inline">අද උපන්දින</span> <span id="today-bday-count-badge" class="px-1.5 py-0.5 rounded-full bg-pink-500 text-white text-[10px] font-black">0</span>
+                </button>
+
                 <!-- Bulk QR Generator Button -->
                 <button onclick="openBulkQrModal()" class="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-xs font-bold text-purple-300 transition flex items-center gap-1.5 cursor-pointer">
                     <i class="fa-solid fa-qrcode"></i> <span class="hidden sm:inline">Bulk QR Cards</span>
@@ -1068,6 +1073,10 @@
                                 <option value="emerald_gold">පච්ච කොළ & රන්වන්</option>
                                 <option value="purple_rose">දම් & රෝස-රන්වන්</option>
                             </select>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="openTodayBirthdaysManually()" class="flex-1 py-2 px-3 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-black text-xs cursor-pointer">🎂 අද උපන්දින සුභ පැතුම් පෙන්වන්න</button>
+                            <button type="button" onclick="openBirthdayTestPreview()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-pink-400/40 text-pink-200 font-bold text-xs cursor-pointer">Test කාඩ්පත</button>
                         </div>
                         <div id="bday-theme-gallery-grid" class="grid grid-cols-2 gap-2.5"></div>
                     </div>
@@ -2038,6 +2047,10 @@
                     app.style.display = 'block';
                     document.getElementById('scanner-input').focus();
                     refreshAllUI();
+                    if (typeof updateTodayBirthdayBadge === 'function') updateTodayBirthdayBadge();
+                    if (typeof checkAndDispatchTodayBirthdays === 'function') {
+                        setTimeout(() => checkAndDispatchTodayBirthdays(), 350);
+                    }
                 } else {
                     showToast('වැරදි මුරපදයකි! කරුණාකර නැවත උත්සාහ කරන්න.', 'error');
                 }
@@ -2308,10 +2321,10 @@
                 persistData();
                 refreshAllUI();
                 closeStudentModal();
-                if (typeof maybeTriggerInstantBirthdayOnEnroll === 'function') {
-                    maybeTriggerInstantBirthdayOnEnroll(newStuObj);
-                }
-                if (typeof openNewStudentWelcomeModal === 'function') {
+                const _bdayTriggered = (typeof maybeTriggerInstantBirthdayOnEnroll === 'function')
+                    ? maybeTriggerInstantBirthdayOnEnroll(newStuObj)
+                    : false;
+                if (!_bdayTriggered && typeof openNewStudentWelcomeModal === 'function') {
                     setTimeout(() => openNewStudentWelcomeModal(newStuObj), 180);
                 }
                 return;
@@ -3083,6 +3096,7 @@
             });
             localStorage.setItem('ganithagedara_wa_queue_v1', JSON.stringify(pendingWaQueue));
             renderPendingWaQueue();
+            if (typeof updateTodayBirthdayBadge === 'function') updateTodayBirthdayBadge();
             return true;
         }
 
@@ -5626,7 +5640,11 @@
 
             ctx.fillStyle = t.pillBg;
             ctx.beginPath();
-            ctx.roundRect(width / 2 - 270, 694, 540, 56, 28);
+            if (typeof ctx.roundRect === 'function') {
+                ctx.roundRect(width / 2 - 270, 694, 540, 56, 28);
+            } else {
+                ctx.rect(width / 2 - 270, 694, 540, 56);
+            }
             ctx.fill();
             ctx.fillStyle = '#f8fafc';
             ctx.font = 'bold 26px "Noto Sans Sinhala", "Inter", sans-serif';
@@ -5756,7 +5774,49 @@
             }
         }
 
+        const _bdayPromptedThisSession = new Set();
+
+        function isAdminDashboardVisible() {
+            const app = document.getElementById('app-container');
+            return Boolean(app && !app.classList.contains('hidden'));
+        }
+
+        function updateTodayBirthdayBadge() {
+            const badge = document.getElementById('today-bday-count-badge');
+            const btn = document.getElementById('btn-today-birthdays');
+            const count = (typeof getTodayBirthdayStudents === 'function') ? getTodayBirthdayStudents().length : 0;
+            if (badge) badge.textContent = String(count);
+            if (btn) {
+                btn.classList.toggle('animate-pulse', count > 0);
+                btn.classList.toggle('ring-2', count > 0);
+                btn.classList.toggle('ring-pink-400', count > 0);
+            }
+        }
+
+        function openTodayBirthdaysManually() {
+            updateTodayBirthdayBadge();
+            const todayAll = getTodayBirthdayStudents();
+            if (!todayAll.length) {
+                const nowD = new Date();
+                const mmdd = `${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+                if (typeof showToast === 'function') {
+                    showToast(`අද (${mmdd}) උපන්දිනය යෙදී ඇති ලියාපදිංචි සිසුන් නොමැත. "Test කාඩ්පත" බොත්තමෙන් කාඩ්පත පරීක්ෂා කළ හැක.`, 'info');
+                }
+                return;
+            }
+            openBirthdayApprovalModalForStudents(todayAll);
+        }
+
+        function openBirthdayTestPreview() {
+            const sample = (students && students.length >= 2)
+                ? [students[0], students[1]]
+                : [(students && students[0]) || { id: 'STU001', name: 'කවිඳු සංකල්ප', subject: DEFAULT_SUBJECT, grade: '11', dob: getTodayDateKey() }];
+            openBirthdayApprovalModalForStudents(sample);
+        }
+
         async function checkAndDispatchTodayBirthdays() {
+            updateTodayBirthdayBadge();
+            const cfg = (typeof loadMonthlyAutoConfig === 'function') ? loadMonthlyAutoConfig() : { webhookUrl: '' };
             const now = new Date();
             const mmdd = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             const yearStr = String(now.getFullYear());
@@ -5769,6 +5829,18 @@
                 const logKey = `${yearStr}|${stu.id}`;
                 return !(sentLog[logKey] && sentLog[logKey].status === 'SENT');
             });
+
+            if (!dueToday.length) return;
+
+            if (!cfg.webhookUrl) {
+                // Only show the Admin Approval Modal when Admin is actually logged in, once per session per student
+                if (!isAdminDashboardVisible()) return;
+                const unprompted = dueToday.filter(s => !_bdayPromptedThisSession.has(`${yearStr}|${mmdd}|${s.id}`));
+                if (!unprompted.length) return;
+                dueToday.forEach(s => _bdayPromptedThisSession.add(`${yearStr}|${mmdd}|${s.id}`));
+                await openBirthdayApprovalModalForStudents(dueToday);
+                return;
+            }
 
             for (let i = 0; i < dueToday.length; i++) {
                 const stu = dueToday[i];
@@ -6394,7 +6466,7 @@
     </script>
 
     <!-- ==================== ADMIN APPROVAL MULTI-BIRTHDAY PNG MODAL ==================== -->
-    <div id="birthday-instant-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
+    <div id="birthday-instant-modal" class="hidden fixed inset-0 z-[160] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
         <div class="w-full max-w-2xl glass-panel rounded-3xl p-5 sm:p-6 border-2 border-pink-400/70 shadow-2xl space-y-4 my-auto">
             <div class="flex items-start justify-between gap-2">
                 <div>
