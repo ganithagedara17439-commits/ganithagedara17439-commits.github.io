@@ -4761,20 +4761,30 @@
 
         function loadGGLogoAsImage(color = '#ffffff') {
             return new Promise((resolve) => {
-                const master = document.getElementById('gg-master-logo-svg');
-                if (!master) { resolve(null); return; }
-                const clone = master.cloneNode(true);
-                clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-                clone.setAttribute('fill', color);
-                clone.style.color = color;
-                clone.querySelectorAll('path, circle, rect, polygon').forEach(el => {
-                    el.setAttribute('fill', color);
-                });
-                const xml = new XMLSerializer().serializeToString(clone);
-                const img = new Image();
-                img.onload = () => resolve(img);
-                img.onerror = () => resolve(null);
-                img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+                let done = false;
+                const finish = (val) => { if (!done) { done = true; resolve(val); } };
+                const timer = setTimeout(() => finish(null), 600);
+                try {
+                    const master = document.getElementById('gg-master-logo-svg');
+                    if (!master) { clearTimeout(timer); finish(null); return; }
+                    const clone = master.cloneNode(true);
+                    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                    clone.setAttribute('width', '2069');
+                    clone.setAttribute('height', '1076');
+                    clone.setAttribute('fill', color);
+                    clone.style.color = color;
+                    clone.querySelectorAll('path, circle, rect, polygon').forEach(el => {
+                        el.setAttribute('fill', color);
+                    });
+                    const xml = new XMLSerializer().serializeToString(clone);
+                    const img = new Image();
+                    img.onload = () => { clearTimeout(timer); finish(img); };
+                    img.onerror = () => { clearTimeout(timer); finish(null); };
+                    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+                } catch (e) {
+                    clearTimeout(timer);
+                    finish(null);
+                }
             });
         }
 
@@ -4944,7 +4954,12 @@
             ctx.fillText(`සැකසූ දිනය: ${new Date().toLocaleDateString('en-CA')} ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`, width - 54, fY + 46);
             ctx.textAlign = 'left';
 
-            return canvas.toDataURL('image/png');
+            try {
+                return canvas.toDataURL('image/png');
+            } catch (err) {
+                if (!skipLogo) return await generateBirthdayGreetingImageDataUrl(stu, forcedTheme, true);
+                return '';
+            }
         }
 
         async function previewMonthlySummaryImage() {
@@ -5548,15 +5563,23 @@
         function loadImageFromUrl(src) {
             return new Promise((resolve) => {
                 if (!src) { resolve(null); return; }
-                const img = new Image();
-                img.crossOrigin = 'anonymous';
-                img.onload = () => resolve(img);
-                img.onerror = () => resolve(null);
-                img.src = src;
+                let done = false;
+                const finish = (val) => { if (!done) { done = true; resolve(val); } };
+                const timer = setTimeout(() => finish(null), 1000);
+                try {
+                    const img = new Image();
+                    if (!String(src).startsWith('data:')) img.crossOrigin = 'anonymous';
+                    img.onload = () => { clearTimeout(timer); finish(img); };
+                    img.onerror = () => { clearTimeout(timer); finish(null); };
+                    img.src = src;
+                } catch (e) {
+                    clearTimeout(timer);
+                    finish(null);
+                }
             });
         }
 
-        async function generateBirthdayGreetingImageDataUrl(stu, forcedTheme = null) {
+        async function generateBirthdayGreetingImageDataUrl(stu, forcedTheme = null, skipLogo = false) {
             const t = pickBirthdayTheme(stu, forcedTheme);
             const width = 1080;
             const height = 1080;
@@ -5598,7 +5621,7 @@
             ctx.globalAlpha = 1;
 
             // Header: Graphic3.svg logo (pure white) + වල්ගම ගණිතගෙදර
-            const logoImg = (typeof loadGGLogoAsImage === 'function') ? await loadGGLogoAsImage('#ffffff') : null;
+            const logoImg = (!skipLogo && typeof loadGGLogoAsImage === 'function') ? await loadGGLogoAsImage('#ffffff') : null;
             if (logoImg) {
                 const lw = 225;
                 const lh = lw * (1076 / 2069);
@@ -6528,13 +6551,20 @@
 
         async function openBirthdayApprovalModalForStudents(stuList) {
             if (!stuList || !stuList.length) return;
+            const modalEl = document.getElementById('birthday-instant-modal');
             const themeKeys = Object.keys(BIRTHDAY_THEMES);
             const items = [];
-            for (let i = 0; i < stuList.length; i++) {
-                const stu = stuList[i];
-                // Ensure distinct color themes when multiple students share the same birthday!
-                const themeKey = themeKeys[i % themeKeys.length];
-                const imageBase64 = await generateBirthdayGreetingImageDataUrl(stu, themeKey);
+            try {
+                for (let i = 0; i < stuList.length; i++) {
+                    const stu = stuList[i];
+                    // Ensure distinct color themes when multiple students share the same birthday!
+                    const themeKey = themeKeys[i % themeKeys.length];
+                    let imageBase64 = '';
+                    try {
+                        imageBase64 = await generateBirthdayGreetingImageDataUrl(stu, themeKey);
+                    } catch (imgErr) {
+                        console.error('Birthday card render error:', imgErr);
+                    }
                 const subj = getStuSubject(stu);
                 const grd = String(stu.grade);
                 const grp = (typeof getClassGroupInfo === 'function')
@@ -6565,7 +6595,7 @@
             if (grid) {
                 grid.innerHTML = items.map((it, idx) => `
                     <div class="rounded-2xl bg-slate-950/90 border border-pink-400/35 p-2.5 space-y-2">
-                        <img src="${it.imageBase64}" alt="${it.stu.name}" class="w-full rounded-xl shadow">
+                        ${it.imageBase64 ? `<img src="${it.imageBase64}" alt="${it.stu.name}" class="w-full rounded-xl shadow">` : `<div class="w-full aspect-square rounded-xl bg-gradient-to-br from-pink-900 to-slate-900 border border-pink-400/50 flex flex-col items-center justify-center p-4 text-center"><div class="text-4xl mb-2">🎂</div><div class="text-yellow-300 font-black text-base">${it.stu.name}</div><div class="text-xs text-pink-100 mt-1">සුභ උපන්දිනයක් වේවා!</div></div>`}
                         <div class="flex items-center justify-between text-[11px]">
                             <span class="font-black text-yellow-300 truncate">${it.stu.name} (${it.stu.id})</span>
                             <span class="text-slate-400 text-[10px] shrink-0">${it.themeName.split(' ')[0]}</span>
@@ -6578,7 +6608,15 @@
                     </div>
                 `).join('');
             }
-            document.getElementById('birthday-instant-modal')?.classList.remove('hidden');
+            if (modalEl) {
+                modalEl.classList.remove('hidden');
+                modalEl.classList.add('flex');
+                modalEl.style.display = 'flex';
+            }
+            } catch (e) {
+                console.error('openBirthdayApprovalModalForStudents error:', e);
+                if (typeof showToast === 'function') showToast('උපන්දින කාඩ්පත පෙන්වීමේ දෝෂයකි: ' + (e.message || e), 'error');
+            }
         }
 
         function openBirthdayInstantModal(stu, imageBase64, caption, grp) {
@@ -6591,7 +6629,12 @@
         }
 
         function closeBirthdayInstantModal() {
-            document.getElementById('birthday-instant-modal')?.classList.add('hidden');
+            const modalEl = document.getElementById('birthday-instant-modal');
+            if (modalEl) {
+                modalEl.classList.add('hidden');
+                modalEl.classList.remove('flex');
+                modalEl.style.display = 'none';
+            }
         }
 
         function downloadSingleBirthdayItem(idx) {
