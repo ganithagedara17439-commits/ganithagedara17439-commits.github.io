@@ -6364,70 +6364,186 @@
         }
     </script>
 
-    <!-- ==================== INSTANT BIRTHDAY GREETING PREVIEW & SEND MODAL ==================== -->
-    <div id="birthday-instant-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
-        <div class="w-full max-w-md glass-panel rounded-3xl p-5 border-2 border-pink-400/70 shadow-2xl space-y-3">
+    <!-- ==================== ADMIN APPROVAL MULTI-BIRTHDAY PNG MODAL ==================== -->
+    <div id="birthday-instant-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md overflow-y-auto">
+        <div class="w-full max-w-2xl glass-panel rounded-3xl p-5 sm:p-6 border-2 border-pink-400/70 shadow-2xl space-y-4 my-auto">
             <div class="flex items-start justify-between gap-2">
                 <div>
                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/50 text-pink-200 text-[10px] font-black mb-1">
-                        🎂 අද උපන්දිනය!
+                        🎂 අද උපන්දින — Admin අවසරය
                     </span>
-                    <h3 id="bday-inst-title" class="text-base font-black text-white"></h3>
+                    <h3 id="bday-inst-title" class="text-base sm:text-lg font-black text-white"></h3>
+                    <p class="text-xs text-slate-300 mt-0.5">PNG සුභ පැතුම් පණිවිඩ(ය) අදාළ WhatsApp කණ්ඩායමට යොමු කරවන්නද?</p>
                 </div>
                 <button type="button" onclick="closeBirthdayInstantModal()" class="w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <img id="bday-inst-img" class="w-full rounded-2xl border border-yellow-400/40 shadow-xl" alt="Birthday Greeting PNG">
-            <p class="text-[11px] text-amber-200 bg-amber-950/60 border border-amber-500/30 rounded-xl p-2.5 leading-relaxed">
-                <strong>Webhook URL එකක්</strong> සකසා නොමැති නිසා ස්වයංක්‍රීයව background එකෙන් යැවිය නොහැක. පහත බොත්තම් වලින් PNG එක බාගෙන WhatsApp කණ්ඩායමට ක්ෂණිකව යවන්න.
-            </p>
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="downloadBirthdayInstantPng()" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-download"></i> PNG බාගන්න
+
+            <div id="bday-inst-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[55vh] overflow-y-auto pr-1"></div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" onclick="approveAndSendAllTodayBirthdays()" class="flex-1 py-3 px-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> ඔව් — අවසර දී WhatsApp කණ්ඩායම් වලට යවන්න
                 </button>
-                <button type="button" onclick="openBirthdayInstantWhatsApp()" class="py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-                    <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp විවෘත කරන්න
+                <button type="button" onclick="closeBirthdayInstantModal()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">
+                    පසුව
                 </button>
             </div>
         </div>
     </div>
 
     <script>
-        let activeBirthdayInstantCtx = null;
+        let pendingBirthdayApprovalItems = [];
+
+        function getTodayBirthdayStudents() {
+            const nowD = new Date();
+            const todayMmDd = `${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+            return (students || []).filter(s => s && s.dob && /^\d{4}-\d{2}-\d{2}$/.test(s.dob) && s.dob.slice(5, 10) === todayMmDd);
+        }
+
+        async function openBirthdayApprovalModalForStudents(stuList) {
+            if (!stuList || !stuList.length) return;
+            const themeKeys = Object.keys(BIRTHDAY_THEMES);
+            const items = [];
+            for (let i = 0; i < stuList.length; i++) {
+                const stu = stuList[i];
+                // Ensure distinct color themes when multiple students share the same birthday!
+                const themeKey = themeKeys[i % themeKeys.length];
+                const imageBase64 = await generateBirthdayGreetingImageDataUrl(stu, themeKey);
+                const subj = getStuSubject(stu);
+                const grd = String(stu.grade);
+                const grp = (typeof getClassGroupInfo === 'function')
+                    ? getClassGroupInfo(subj, grd, stu)
+                    : { groupName: `වල්ගම ගණිතගෙදර - ${subj} (${grd})`, groupLink: '' };
+                const caption = [
+                    `🎉 *වල්ගම ගණිතගෙදරින් සු'පැතුම්*`,
+                    `🎂 *සුභ උපන්දිනයක් වේවා... ${stu.name}!*`,
+                    ``,
+                    `"ඔබ උත්සාහවන්තයෙක් නම් කිසිඳු වර්ෂයක් අසුභ නොවේ"`,
+                    `(${stu.id} • ${subj} • ${grd} ශ්‍රේණිය)`,
+                    ``,
+                    `*රොෂාන් මාරඹගේ*`,
+                    `වල්ගම - ගණිතගෙදර - 077 33 89 479`
+                ].join('\n');
+                items.push({ stu, themeKey, themeName: BIRTHDAY_THEMES[themeKey].name, imageBase64, caption, grp, subj, grd });
+            }
+            pendingBirthdayApprovalItems = items;
+
+            const title = document.getElementById('bday-inst-title');
+            if (title) {
+                title.textContent = items.length === 1
+                    ? `${items[0].stu.name} (${items[0].stu.id}) — උපන්දින සුභ පැතුම් PNG`
+                    : `අද සිසුන් ${items.length} දෙනෙකුගේ උපන්දින! (විවිධ වර්ණ PNG කාඩ්පත්)`;
+            }
+
+            const grid = document.getElementById('bday-inst-cards-grid');
+            if (grid) {
+                grid.innerHTML = items.map((it, idx) => `
+                    <div class="rounded-2xl bg-slate-950/90 border border-pink-400/35 p-2.5 space-y-2">
+                        <img src="${it.imageBase64}" alt="${it.stu.name}" class="w-full rounded-xl shadow">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-black text-yellow-300 truncate">${it.stu.name} (${it.stu.id})</span>
+                            <span class="text-slate-400 text-[10px] shrink-0">${it.themeName.split(' ')[0]}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" onclick="downloadSingleBirthdayItem(${idx})" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] cursor-pointer"><i class="fa-solid fa-download mr-1"></i>PNG</button>
+                            <button type="button" onclick="openSingleBirthdayGroup(${idx})" class="py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] cursor-pointer"><i class="fa-brands fa-whatsapp mr-1"></i>Group</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('birthday-instant-modal')?.classList.remove('hidden');
+        }
 
         function openBirthdayInstantModal(stu, imageBase64, caption, grp) {
-            activeBirthdayInstantCtx = { stu, imageBase64, caption, grp };
-            const t = document.getElementById('bday-inst-title');
-            const img = document.getElementById('bday-inst-img');
-            if (t) t.textContent = `${stu.name} (${stu.id}) — උපන්දින සුභ පැතුම් PNG`;
-            if (img) img.src = imageBase64;
-            document.getElementById('birthday-instant-modal')?.classList.remove('hidden');
+            const todayAll = getTodayBirthdayStudents();
+            if (todayAll.length >= 2) {
+                openBirthdayApprovalModalForStudents(todayAll);
+            } else {
+                openBirthdayApprovalModalForStudents([stu]);
+            }
         }
 
         function closeBirthdayInstantModal() {
             document.getElementById('birthday-instant-modal')?.classList.add('hidden');
         }
 
-        function downloadBirthdayInstantPng() {
-            if (!activeBirthdayInstantCtx) return;
-            const { stu, imageBase64 } = activeBirthdayInstantCtx;
+        function downloadSingleBirthdayItem(idx) {
+            const it = pendingBirthdayApprovalItems[idx];
+            if (!it) return;
             const a = document.createElement('a');
-            a.href = imageBase64;
-            a.download = `Birthday_${stu.id}.png`;
+            a.href = it.imageBase64;
+            a.download = `Birthday_${it.stu.id}_${it.themeKey}.png`;
             a.click();
-            if (typeof showToast === 'function') showToast(`${stu.name} උපන්දින PNG පින්තූරය බාගත විය!`, 'success');
         }
 
-        function openBirthdayInstantWhatsApp() {
-            if (!activeBirthdayInstantCtx) return;
-            const { stu, caption, grp } = activeBirthdayInstantCtx;
-            navigator.clipboard?.writeText(caption).catch(() => {});
-            const targetUrl = (grp && grp.groupLink)
-                ? grp.groupLink
-                : `https://wa.me/?text=${encodeURIComponent(caption)}`;
-            window.open(targetUrl, '_blank', 'noopener,noreferrer');
-            if (typeof showToast === 'function') showToast('සුභ පැතුම් පණිවිඩය Copy විය! WhatsApp Group එකේ Paste කර PNG එක යවන්න.', 'success');
+        function openSingleBirthdayGroup(idx) {
+            const it = pendingBirthdayApprovalItems[idx];
+            if (!it) return;
+            navigator.clipboard?.writeText(it.caption).catch(() => {});
+            const url = (it.grp && it.grp.groupLink) ? it.grp.groupLink : `https://wa.me/?text=${encodeURIComponent(it.caption)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+            if (typeof showToast === 'function') showToast(`${it.stu.name} පණිවිඩය Copy විය! Group එකේ Paste කර PNG එක යවන්න.`, 'success');
+        }
+
+        async function approveAndSendAllTodayBirthdays() {
+            if (!pendingBirthdayApprovalItems.length) return;
+            const cfg = (typeof loadMonthlyAutoConfig === 'function') ? loadMonthlyAutoConfig() : { webhookUrl: '', apiToken: '', groupConfigs: {} };
+            const sentLog = (typeof loadBirthdaySentLog === 'function') ? loadBirthdaySentLog() : {};
+            const yearStr = String(new Date().getFullYear());
+            let webhookSent = 0;
+
+            for (let i = 0; i < pendingBirthdayApprovalItems.length; i++) {
+                const it = pendingBirthdayApprovalItems[i];
+                const yrKey = `${yearStr}|${it.stu.id}`;
+                if (cfg.webhookUrl) {
+                    try {
+                        const headers = { 'Content-Type': 'application/json' };
+                        if (cfg.apiToken) headers['Authorization'] = `Bearer ${cfg.apiToken}`;
+                        const key = makeSubjGradeKey(it.subj, it.grd);
+                        const groupId = (cfg.groupConfigs && cfg.groupConfigs[key] && cfg.groupConfigs[key].groupId) || '';
+                        const resp = await fetch(cfg.webhookUrl, {
+                            method: 'POST',
+                            headers,
+                            body: JSON.stringify({
+                                event: 'STUDENT_BIRTHDAY_GREETING',
+                                format: 'PNG',
+                                approvedByAdmin: true,
+                                studentId: it.stu.id,
+                                studentName: it.stu.name,
+                                dob: it.stu.dob || '',
+                                subject: it.subj,
+                                grade: it.grd,
+                                theme: it.themeKey,
+                                groupName: it.grp.groupName,
+                                groupId,
+                                waGroupLink: it.grp.groupLink,
+                                caption: it.caption,
+                                imageBase64: it.imageBase64,
+                                sentAt: new Date().toISOString()
+                            })
+                        });
+                        if (resp.ok) {
+                            webhookSent++;
+                            sentLog[yrKey] = { at: new Date().toISOString(), status: 'SENT', theme: it.themeKey };
+                        }
+                    } catch (e) {}
+                } else {
+                    // Fallback: download each distinct-color PNG and open WhatsApp group for first item
+                    downloadSingleBirthdayItem(i);
+                }
+            }
+
+            if (typeof saveBirthdaySentLog === 'function') saveBirthdaySentLog(sentLog);
+
+            if (cfg.webhookUrl && webhookSent > 0) {
+                showToast(`Admin අවසරය මත උපන්දින PNG ${webhookSent} ක් WhatsApp කණ්ඩායම් වෙත යවන ලදී!`, 'success');
+                closeBirthdayInstantModal();
+            } else {
+                openSingleBirthdayGroup(0);
+                showToast(`PNG කාඩ්පත් ${pendingBirthdayApprovalItems.length} ක් බාගත විය! WhatsApp Group එකේ Paste කර යවන්න.`, 'info');
+            }
         }
     </script>
 </body>
