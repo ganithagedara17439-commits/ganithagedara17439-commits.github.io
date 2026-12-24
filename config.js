@@ -1,5 +1,5 @@
 // ==================== Ganithagedara Smart LMS - Permanent Config ====================
-// App එක update කරන විට මෙම ගොනුව වෙනස් නොකරන්න.
+// File name: config.js
 
 window.GG_CONFIG = {
     appName: 'ගණිතගෙදර Smart LMS',
