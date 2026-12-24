@@ -1974,8 +1974,7 @@
             document.getElementById('sp-student-name').textContent = stu.name;
             document.getElementById('sp-student-meta').textContent = `${stu.id} • ${getStuSubject(stu)} • ${stu.grade} ශ්‍රේණිය • ගණිතගෙදර - වල්ගම`;
 
-            const { bucket: feeBucket, isPrimary: isPrimaryFee } = ensureSubjGradeBucket(stu, selectedSubject, selectedGrade);
-            const info = getStudentFeeSummary(stu, selectedSubject, selectedGrade);
+            const info = getStudentFeeSummary(stu);
             const isUnlocked = info.isFreeCard || info.isCurrentPaid;
             const badge = document.getElementById('sp-fee-badge');
             const lockedBanner = document.getElementById('sp-locked-banner');
@@ -2492,7 +2491,7 @@
         function isPastSecondWeek() {
             if (deadlineSimMode === 'AFTER_2ND') return true;
             if (deadlineSimMode === 'BEFORE_2ND') return false;
-            return new Date().getDate() > 14;
+            return new Date().getDate() >= 8; // Starting from 2nd week (Week 2+)
         }
 
         // ==================== TIMETABLE TIME & LATE HELPERS ====================
@@ -2647,7 +2646,7 @@
                 } else if (info.totalDueAmount === 0) {
                     sumEl.innerHTML = `<div class="text-emerald-300 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> ${subj} (${grade} ශ්‍රේණිය) — මෙම මාසයේ ගාස්තු දැනටමත් ගෙවා ඇත!</div><div class="text-[11px] text-slate-400 mt-1">මාසික ගාස්තුව: රු. ${classFee.toLocaleString()}</div>`;
                 } else {
-                    const dueNames = info.totalDueMonths.map(m => MONTH_SHORT_NAMES[m] || m).join(', ');
+                    const dueNames = info.totalDueMonths.length >= 2 ? '\n' + info.totalDueMonths.map(m => `• ${MONTH_FULL_NAMES[m] || MONTH_SHORT_NAMES[m] || m}`).join('\n') : info.totalDueMonths.map(m => MONTH_FULL_NAMES[m] || MONTH_SHORT_NAMES[m] || m).join(', ');
                     sumEl.innerHTML = `<div class="text-amber-300 font-bold"><i class="fa-solid fa-sack-dollar mr-1"></i> ${subj} • ${grade} ශ්‍රේණිය</div><div class="text-[11px] text-slate-200 mt-1">හිඟ මාස: <span class="font-bold text-yellow-300">${dueNames}</span> • මුළු හිඟ මුදල: <span class="font-black text-emerald-400">රු. ${info.totalDueAmount.toLocaleString()}</span></div>`;
                 }
             } else {
@@ -2699,15 +2698,19 @@
             openScanActionModal(stu);
         }
 
-        function executeFeePaymentFromScan(stu, selectedSubject, selectedGrade) {
+        function executeFeePaymentFromScan(stu, selectedSubject, selectedGrade, forcedOldestCount = null) {
             const panel = document.getElementById('scan-result-panel');
-            const info = getStudentFeeSummary(stu);
+            const subj = selectedSubject || getStuSubject(stu);
+            const grd = String(selectedGrade || stu.grade);
+            const { bucket: feeBucket, isPrimary: isPrimaryFee } = ensureSubjGradeBucket(stu, subj, grd);
+            const info = getStudentFeeSummary(stu, subj, grd);
+
             if (info.isFreeCard) {
                 playBeep('success');
                 panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-indigo-950/75 border-2 border-indigo-400 shadow-2xl';
                 panel.innerHTML = `
                     <span class="px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400 text-indigo-200 text-xs font-black mb-2">
-                        <i class="fa-solid fa-star text-yellow-400 mr-1"></i> FREE CARD • ${selectedSubject} (${selectedGrade} ශ්‍රේණිය)
+                        <i class="fa-solid fa-star text-yellow-400 mr-1"></i> FREE CARD • ${subj} (${grd} ශ්‍රේණිය)
                     </span>
                     <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
                     <p class="text-sm font-bold text-indigo-300 mt-1">${stu.id} • ගාස්තු අය නොකෙරේ</p>
@@ -2715,37 +2718,69 @@
                 return;
             }
 
-            const paidBefore = info.totalDueAmount;
-            const curIdx = ALL_MONTHS_ORDER.indexOf(currentMonth);
-            const activeRange = ALL_MONTHS_ORDER.slice(0, curIdx + 1);
-            if (!Array.isArray(feeBucket.paidMonths)) feeBucket.paidMonths = [];
-            activeRange.forEach(m => { if (!feeBucket.paidMonths.includes(m)) feeBucket.paidMonths.push(m); });
-            feeBucket.broughtForwardArrears = 0;
+            const unpaidSorted = [...(info.totalDueMonths || [])].sort(); // Chronological oldest-first (FIFO)
+
+            // If student has 2+ unpaid months and no count was explicitly chosen yet, open Oldest-Month-First selector!
+            if (unpaidSorted.length >= 2 && forcedOldestCount === null) {
+                if (typeof openOldestFeePayModal === 'function') {
+                    openOldestFeePayModal(stu, subj, grd, unpaidSorted, info);
+                    return;
+                }
+            }
+
+            const mFee = Number(feeBucket.monthlyFee || (isPrimaryFee ? stu.monthlyFee : getFeeForSubjGrade(subj, grd)) || 0);
+            let paidMonthsNow = [];
+            let paidAmountNow = 0;
+
+            if (unpaidSorted.length > 0) {
+                const countToPay = forcedOldestCount !== null
+                    ? Math.max(1, Math.min(unpaidSorted.length, Number(forcedOldestCount)))
+                    : unpaidSorted.length;
+                paidMonthsNow = unpaidSorted.slice(0, countToPay); // strictly oldest month(s) only!
+                if (!Array.isArray(feeBucket.paidMonths)) feeBucket.paidMonths = [];
+                paidMonthsNow.forEach(m => { if (!feeBucket.paidMonths.includes(m)) feeBucket.paidMonths.push(m); });
+                paidAmountNow = paidMonthsNow.length * mFee;
+                // Clear broughtForwardArrears only when all unpaid months are settled
+                if (countToPay >= unpaidSorted.length) {
+                    paidAmountNow += Number(feeBucket.broughtForwardArrears || 0);
+                    feeBucket.broughtForwardArrears = 0;
+                }
+            }
+
             if (isPrimaryFee) syncPrimaryBucketToLegacy(stu, feeBucket);
-            stu.lastFeeSubject = selectedSubject;
-            stu.lastFeeGrade = selectedGrade;
+            stu.lastFeeSubject = subj;
+            stu.lastFeeGrade = grd;
+            stu.lastPaidMonthsNote = paidMonthsNow.map(m => MONTH_FULL_NAMES[m] || MONTH_SHORT_NAMES[m] || m).join(', ');
             persistData();
             refreshAllUI();
             playBeep('success');
 
-            if (paidBefore > 0) {
-                showToast(`${stu.name} — ${selectedSubject} (${selectedGrade} ශ්‍රේණිය) ගාස්තු රු. ${paidBefore.toLocaleString()} සටහන් විය!`, 'success');
+            const updatedInfo = getStudentFeeSummary(stu, subj, grd);
+            const remainingNames = (updatedInfo.totalDueMonths || []).map(m => MONTH_SHORT_NAMES[m] || m).join(', ');
+            const paidNamesText = paidMonthsNow.map(m => MONTH_FULL_NAMES[m] || m).join(', ');
+
+            if (paidAmountNow > 0) {
+                showToast(`${stu.name} — පැරණිම මාස (${paidNamesText}) සඳහා රු. ${paidAmountNow.toLocaleString()} ගෙවීම සටහන් විය!`, 'success');
             } else {
-                showToast(`${stu.name} ගේ ${selectedSubject} (${selectedGrade} ශ්‍රේණිය) ගාස්තු දැනටමත් ගෙවා ඇත!`, 'info');
+                showToast(`${stu.name} ගේ ${subj} (${grd} ශ්‍රේණිය) ගාස්තු දැනටමත් ගෙවා ඇත!`, 'info');
             }
 
             panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-emerald-950/80 border-2 border-emerald-400 shadow-2xl';
             panel.innerHTML = `
                 <span class="px-3 py-1 rounded-full bg-emerald-500/30 border border-emerald-400 text-emerald-200 text-xs font-black mb-2">
-                    <i class="fa-solid fa-sack-dollar mr-1"></i> ගාස්තු ගෙවීම සාර්ථකයි (PAID)
+                    <i class="fa-solid fa-sack-dollar mr-1"></i> ${paidMonthsNow.length > 0 && remainingNames ? 'පැරණිම මාස සඳහා ගෙවීම සාර්ථකයි' : 'ගාස්තු ගෙවීම සාර්ථකයි (PAID)'}
                 </span>
                 ${stu.photo ? `<img src="${stu.photo}" class="w-20 h-20 rounded-2xl object-cover border-2 border-emerald-400 shadow-lg mb-2" alt="">` : ''}
                 <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
-                <p class="text-sm font-bold text-emerald-300 mt-0.5">${stu.id} • ${selectedSubject} • ${selectedGrade} ශ්‍රේණිය</p>
-                <div class="mt-3 px-5 py-2 rounded-2xl bg-black/35 border border-emerald-400/40 text-xs text-emerald-200">
-                    ${paidBefore > 0 ? `ලැබුණු මුදල: <span class="font-black text-yellow-400 text-base">රු. ${paidBefore.toLocaleString()}</span>` : 'මෙම මාසයේ ගාස්තු දැනටමත් පියවා ඇත.'}
+                <p class="text-sm font-bold text-emerald-300 mt-0.5">${stu.id} • ${subj} • ${grd} ශ්‍රේණිය</p>
+                <div class="mt-3 px-5 py-2.5 rounded-2xl bg-black/35 border border-emerald-400/40 text-xs text-emerald-200 space-y-1">
+                    ${paidAmountNow > 0
+                        ? `<div>ගෙවූ පැරණිම මාස: <span class="font-black text-yellow-300">${paidNamesText}</span></div>
+                           <div>ලැබුණු මුදල: <span class="font-black text-yellow-400 text-base">රු. ${paidAmountNow.toLocaleString()}</span></div>`
+                        : 'මෙම මාසයේ ගාස්තු දැනටමත් පියවා ඇත.'}
+                    ${remainingNames ? `<div class="text-amber-300 font-bold pt-1">තවත් හිඟ මාස: ${remainingNames} (රු. ${updatedInfo.totalDueAmount.toLocaleString()})</div>` : ''}
                 </div>
-                <button onclick="sendWhatsAppReceipt('${stu.id}')" class="mt-4 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer">
+                <button onclick="sendWhatsAppOldestPaidReceipt('${stu.id}', '${subj}', '${grd}', '${paidMonthsNow.join(',')}', ${paidAmountNow})" class="mt-4 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer">
                     <i class="fa-brands fa-whatsapp text-base"></i> ගාස්තු රිසිට්පත WhatsApp කරන්න
                 </button>
             `;
@@ -2893,7 +2928,7 @@
 (${stu.name} • ${nowTime})`);
                     }, 200);
                 }
-                const isPast2nd = isPastSecondWeek() || weekIdx >= 2;
+                const isPast2nd = isPastSecondWeek() || weekIdx >= 1; // Starting from 2nd week (Week 2+)
                 const queuedForApproval = isPast2nd && typeof enqueueWeeklyUnpaidReminder === 'function'
                     ? enqueueWeeklyUnpaidReminder(stu, selectedSubject, selectedGrade, currentMonth, weekIdx, info)
                     : false;
@@ -2914,7 +2949,7 @@
                         <div class="text-xs text-red-200">හිඟ මාස: <span class="font-black text-yellow-300">${info.totalDueMonths.map(m => MONTH_SHORT_NAMES[m] || m).join(', ')}</span></div>
                         <div class="text-xl font-black text-yellow-400">මුළු හිඟ මුදල: රු. ${info.totalDueAmount.toLocaleString()}</div>
                     </div>
-                    ${autoTriggered ? `<div class="mt-2 text-[11px] font-bold text-yellow-300"><i class="fa-solid fa-bell-concierge mr-1"></i> 2වැනි සතිය පසුවී ඇති බැවින් මෙම සතියේ (සති ${weekIdx + 1}) Admin එක් අවසර පෝලිමට දෙමාපිය අංක එක් කරන ලදී!</div>` : ''}
+                    ${autoTriggered ? `<div class="mt-2 text-[11px] font-bold text-yellow-300"><i class="fa-solid fa-bell-concierge mr-1"></i> 2වැනි සතියේ සිට ගාස්තු නොගෙවූ බැවින් මෙම සතියේ (සති ${weekIdx + 1}) දෙමාපිය අංක Admin එක් අවසර පෝලිමට එක් කරන ලදී!</div>` : ''}
                     <div class="mt-4 flex flex-wrap justify-center gap-2.5">
                         <button onclick="markStudentPaidAll('${stu.id}')" class="px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow-lg flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-check-double"></i> සියලු හිඟ ගාස්තු ලබා ගන්න (Pay All)
@@ -3178,9 +3213,24 @@
         function sendWhatsAppSecondWeekOnlyCurrentUnpaid(id, phoneNum) {
             const stu = students.find(s => s.id === id);
             if (!stu) return;
+            const info = getStudentFeeSummary(stu);
             const target = normalizePhone(phoneNum || stu.phone);
             if (!target) return;
-            const msg = `දෙමාපියණි දෙවැනි සතිය වන විට පන්ති ගාස්තු ගෙවාදැමීමට කාරුණික වන්න.\n\nසිසුවා: ${stu.name} (${stu.id} - ${stu.grade} ශ්‍රේණිය)\nගෙවීමට ඇති මාසය: ${MONTH_SHORT_NAMES[currentMonth] || currentMonth} (රු. ${Number(stu.monthlyFee).toLocaleString()})\n- ගණිතගෙදර (077 33 89 479)`;
+            const mFee = Number(stu.monthlyFee || getFeeForSubjGrade(getStuSubject(stu), stu.grade) || 0);
+            const mLabel = MONTH_FULL_NAMES[currentMonth] || MONTH_SHORT_NAMES[currentMonth] || currentMonth;
+            const msg = [
+                `*වල්ගම - ගණිතගෙදර | පන්ති ගාස්තු e-Bill*`,
+                `--------------------------------`,
+                `සිසුවා: *${stu.name}* (${stu.id} - ${stu.grade} ශ්‍රේණිය)`,
+                ``,
+                `• ${mLabel} — රු. ${mFee.toLocaleString()}`,
+                `--------------------------------`,
+                `*මුළු එකතුව: රු. ${Number(info.totalDueAmount || mFee).toLocaleString()}*`,
+                ``,
+                `හැකි ඉක්මනින් මෙම ගෙවීම කර අවසන් කරන මෙන් කාරුණිකව දැණුම් දෙමි.`,
+                `රොෂාන් මාරඹගේ - 077 33 89 479`,
+                `වල්ගම - ගණිතගෙදර`
+            ].join('\n');
             dispatchWhatsAppWithGuard('FEE_REMINDER', stu.id, stu.name, target, msg);
         }
 
@@ -3190,9 +3240,26 @@
             const info = getStudentFeeSummary(stu);
             const target = normalizePhone(phoneNum || stu.phone);
             if (!target) return;
-            const dueCount = info.totalDueMonths.length;
-            const dueNames = info.totalDueMonths.map(m => MONTH_SHORT_NAMES[m] || m).join(', ');
-            const msg = `*ගණිතගෙදර - වල්ගම, මාතර*\n--------------------------------\n⚠️ *පන්ති ගාස්තු හිඟ දැනුම්දීම*\nහිතවත් දෙමාපියනි,\nඔබගේ දරුවා වන *${stu.name}* (${stu.id} - ${stu.grade} ශ්‍රේණිය) සඳහා මේ දක්වා මාස *${dueCount}* ක (${dueNames}) පන්ති ගාස්තු ගෙවීමට ඇත.\n\n💰 *මුළු හිඟ ගාස්තුව: රු. ${info.totalDueAmount.toLocaleString()}*\n\nකරුණාකර හිඟ ගාස්තු පියවීමට කාරුණික වන්න.\n--------------------------------\nරොෂාන් මාරඹගේ (077 33 89 479)`;
+            const mFee = Number(stu.monthlyFee || getFeeForSubjGrade(getStuSubject(stu), stu.grade) || 0);
+            const itemLines = (info.totalDueMonths || []).map(m => `• ${MONTH_FULL_NAMES[m] || MONTH_SHORT_NAMES[m] || m} — රු. ${mFee.toLocaleString()}`);
+            if (Number(info.broughtForwardAmount || 0) > 0) {
+                itemLines.push(`• ඉදිරියට ගෙන ආ හිඟ ගාස්තුව — රු. ${Number(info.broughtForwardAmount).toLocaleString()}`);
+            }
+            const msg = [
+                `*වල්ගම - ගණිතගෙදර | පන්ති ගාස්තු e-Bill*`,
+                `--------------------------------`,
+                `හිතවත් දෙමාපියනි,`,
+                `සිසුවා: *${stu.name}* (${stu.id} - ${getStuSubject(stu)} • ${stu.grade} ශ්‍රේණිය)`,
+                ``,
+                `ගෙවීමට ඇති මාසික ගාස්තු:`,
+                ...itemLines,
+                `--------------------------------`,
+                `*මුළු එකතුව: රු. ${Number(info.totalDueAmount || 0).toLocaleString()}*`,
+                ``,
+                `හැකි ඉක්මනින් මෙම ගෙවීම කර අවසන් කරන මෙන් කාරුණිකව දැණුම් දෙමි.`,
+                `රොෂාන් මාරඹගේ - 077 33 89 479`,
+                `වල්ගම - ගණිතගෙදර`
+            ].join('\n');
             dispatchWhatsAppWithGuard('FEE_REMINDER', stu.id, stu.name, target, msg);
         }
 
@@ -5007,17 +5074,27 @@
         }
 
         function buildWeeklyUnpaidMessage(stu, subject, grade, monthKey, weekNum, info) {
-            const monthName = MONTH_SHORT_NAMES[monthKey] || monthKey;
-            const dueMonthsTxt = (info.totalDueMonths || []).map(m => MONTH_SHORT_NAMES[m] || m).join(', ') || monthName;
+            const { bucket, isPrimary } = ensureSubjGradeBucket(stu, subject, grade);
+            const mFee = Number(bucket.monthlyFee || (isPrimary ? stu.monthlyFee : getFeeForSubjGrade(subject, grade)) || 0);
+            const monthsArr = (info.totalDueMonths || []).length ? info.totalDueMonths : [monthKey];
+            const itemLines = monthsArr.map(m => `• ${MONTH_FULL_NAMES[m] || MONTH_SHORT_NAMES[m] || m} — රු. ${mFee.toLocaleString()}`);
+            if (Number(info.broughtForwardAmount || 0) > 0) {
+                itemLines.push(`• ඉදිරියට ගෙන ආ හිඟ ගාස්තුව — රු. ${Number(info.broughtForwardAmount).toLocaleString()}`);
+            }
             return [
-                `📢 *ගණිතගෙදර - වල්ගම | පන්ති ගාස්තු මතක් කිරීම (සති ${weekNum})*`,
+                `*වල්ගම - ගණිතගෙදර | පන්ති ගාස්තු e-Bill (සති ${weekNum})*`,
+                `--------------------------------`,
                 `සිසුවා: *${stu.name}* (${stu.id})`,
                 `විෂය: ${subject} | ශ්‍රේණිය: ${grade} ශ්‍රේණිය`,
-                `ගෙවීමට ඇති මාස: ${dueMonthsTxt}`,
-                `මුළු හිඟ මුදල: *රු. ${Number(info.totalDueAmount || 0).toLocaleString()}*`,
                 ``,
-                `මෙම මාසයේ දෙවැනි සතියෙන් පසු ගාස්තු ගෙවා නොමැති බව කාරුණිකව දන්වා සිටිමු. කරුණාකර ඉදිරි පන්ති දිනයේදී ගාස්තු පියවීමට කටයුතු කරන්න. ස්තූතියි!`,
-                `— රොෂාන් මාරඹගේ (077 33 89 479)`
+                `ගෙවීමට ඇති මාසික ගාස්තු:`,
+                ...itemLines,
+                `--------------------------------`,
+                `*මුළු එකතුව: රු. ${Number(info.totalDueAmount || 0).toLocaleString()}*`,
+                ``,
+                `හැකි ඉක්මනින් මෙම ගෙවීම කර අවසන් කරන මෙන් කාරුණිකව දැණුම් දෙමි.`,
+                `රොෂාන් මාරඹගේ - 077 33 89 479`,
+                `වල්ගම - ගණිතගෙදර`
             ].join('\n');
         }
 
@@ -6150,6 +6227,140 @@
                 if (document.visibilityState === 'hidden') runGDriveDailyBackup(false);
             });
         });
+    </script>
+
+    <!-- ==================== OLDEST-MONTH-FIRST (FIFO) FEE PAYMENT MODAL ==================== -->
+    <div id="oldest-fee-pay-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="w-full max-w-md glass-panel rounded-3xl p-6 border-2 border-amber-400/70 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-black mb-1">
+                        <i class="fa-solid fa-clock-rotate-left"></i> පැරණිම මාස ප්‍රමුඛ ගෙවීම (FIFO)
+                    </span>
+                    <h3 class="text-lg font-black text-white">ගෙවන පැරණිම මාස ගණන තෝරන්න</h3>
+                    <p id="oldest-pay-subtitle" class="text-xs text-slate-300 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeOldestFeePayModal()" class="w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-1.5" id="oldest-pay-options"></div>
+
+            <div id="oldest-pay-summary" class="p-3.5 rounded-2xl bg-slate-950/90 border border-emerald-500/40 text-xs space-y-1"></div>
+
+            <div class="flex gap-2">
+                <button type="button" onclick="confirmOldestFeePayment()" class="flex-1 py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-lg cursor-pointer">
+                    <i class="fa-solid fa-check-circle"></i> ගෙවීම තහවුරු කරන්න
+                </button>
+                <button type="button" onclick="closeOldestFeePayModal()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs cursor-pointer">
+                    අවලංගු
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pendingOldestPayCtx = null;
+
+        function openOldestFeePayModal(stu, subj, grd, unpaidSorted, info) {
+            const { bucket, isPrimary } = ensureSubjGradeBucket(stu, subj, grd);
+            const mFee = Number(bucket.monthlyFee || (isPrimary ? stu.monthlyFee : getFeeForSubjGrade(subj, grd)) || 0);
+            pendingOldestPayCtx = { stu, subj, grd, unpaidSorted, mFee, selectedCount: 1 };
+
+            const sub = document.getElementById('oldest-pay-subtitle');
+            if (sub) sub.textContent = `${stu.id} • ${stu.name} • ${subj} (${grd} ශ්‍රේණිය)`;
+
+            renderOldestFeePayChoices();
+            document.getElementById('oldest-fee-pay-modal')?.classList.remove('hidden');
+        }
+
+        function closeOldestFeePayModal() {
+            document.getElementById('oldest-fee-pay-modal')?.classList.add('hidden');
+            pendingOldestPayCtx = null;
+        }
+
+        function selectOldestPayCount(n) {
+            if (!pendingOldestPayCtx) return;
+            pendingOldestPayCtx.selectedCount = n;
+            renderOldestFeePayChoices();
+        }
+
+        function renderOldestFeePayChoices() {
+            if (!pendingOldestPayCtx) return;
+            const { unpaidSorted, mFee, selectedCount } = pendingOldestPayCtx;
+            const optsEl = document.getElementById('oldest-pay-options');
+            const sumEl = document.getElementById('oldest-pay-summary');
+
+            if (optsEl) {
+                const btns = [];
+                for (let n = 1; n <= unpaidSorted.length; n++) {
+                    const monthsSlice = unpaidSorted.slice(0, n);
+                    const names = monthsSlice.map(m => MONTH_FULL_NAMES[m] || m).join(' + ');
+                    const amt = n * mFee;
+                    const active = n === selectedCount;
+                    const cls = active
+                        ? 'bg-emerald-500/20 border-2 border-emerald-400 text-white'
+                        : 'bg-slate-950/80 border border-slate-700 text-slate-300 hover:border-slate-500';
+                    const tag = n === 1
+                        ? '<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-slate-950 text-[9px] font-black ml-1">පැරණිම මාසය පමණි</span>'
+                        : (n === unpaidSorted.length ? '<span class="px-1.5 py-0.5 rounded bg-sky-400 text-slate-950 text-[9px] font-black ml-1">සියල්ල</span>' : '');
+                    btns.push(`
+                        <button type="button" onclick="selectOldestPayCount(${n})" class="w-full p-3 rounded-2xl ${cls} text-left flex items-center justify-between gap-2 cursor-pointer transition">
+                            <div>
+                                <div class="text-xs font-black">පැරණිම මාස ${n} ක් ${tag}</div>
+                                <div class="text-[11px] opacity-85 mt-0.5">${names}</div>
+                            </div>
+                            <div class="text-sm font-black text-yellow-300 shrink-0">රු. ${amt.toLocaleString()}</div>
+                        </button>
+                    `);
+                }
+                optsEl.innerHTML = btns.join('');
+            }
+
+            if (sumEl) {
+                const payingNow = unpaidSorted.slice(0, selectedCount).map(m => MONTH_FULL_NAMES[m] || m).join(', ');
+                const remaining = unpaidSorted.slice(selectedCount).map(m => MONTH_SHORT_NAMES[m] || m).join(', ');
+                sumEl.innerHTML = `
+                    <div class="text-emerald-300 font-bold">✓ ගෙවන මාස: <span class="text-white">${payingNow}</span></div>
+                    <div class="text-yellow-300 font-black">ගෙවිය යුතු මුදල: රු. ${(selectedCount * mFee).toLocaleString()}</div>
+                    ${remaining ? `<div class="text-amber-300 font-bold">ඉතිරිවන හිඟ මාස: ${remaining}</div>` : `<div class="text-emerald-400 font-bold">සියලුම හිඟ මාස පියවේ!</div>`}
+                `;
+            }
+        }
+
+        function confirmOldestFeePayment() {
+            if (!pendingOldestPayCtx) return;
+            const { stu, subj, grd, selectedCount } = pendingOldestPayCtx;
+            closeOldestFeePayModal();
+            executeFeePaymentFromScan(stu, subj, grd, selectedCount);
+        }
+
+        function sendWhatsAppOldestPaidReceipt(stuId, subj, grd, paidMonthsCsv, amount) {
+            const stu = students.find(s => s.id === stuId);
+            if (!stu) return;
+            const paidMonths = String(paidMonthsCsv || '').split(',').filter(Boolean);
+            const paidTxt = paidMonths.length
+                ? paidMonths.map(m => MONTH_FULL_NAMES[m] || m).join(', ')
+                : (MONTH_FULL_NAMES[currentMonth] || currentMonth);
+            const info = getStudentFeeSummary(stu, subj, grd);
+            const remTxt = (info.totalDueMonths || []).length >= 2 ? '\n' + info.totalDueMonths.map(m => `• ${MONTH_FULL_NAMES[m] || MONTH_SHORT_NAMES[m] || m}`).join('\n') : (info.totalDueMonths || []).map(m => MONTH_FULL_NAMES[m] || MONTH_SHORT_NAMES[m] || m).join(', ');
+            const msg = [
+                `*වල්ගම ගණිතගෙදර — පන්ති ගාස්තු රිසිට්පත*`,
+                `--------------------------------`,
+                `✅ *ගෙවූ පැරණිම මාසය/මාස:* ${paidTxt}`,
+                `සිසුවා: *${stu.name}* (${stu.id})`,
+                `විෂය & ශ්‍රේණිය: ${subj} • ${grd} ශ්‍රේණිය`,
+                `ලැබුණු මුදල: *රු. ${Number(amount || 0).toLocaleString()}*`,
+                remTxt ? `⚠️ *ඉතිරිව ඇති හිඟ මාස:* ${remTxt} (රු. ${info.totalDueAmount.toLocaleString()})` : `🎉 සියලුම හිඟ ගාස්තු පියවා ඇත!`,
+                `--------------------------------`,
+                `රොෂාන් මාරඹගේ (077 33 89 479)`
+            ].join('\n');
+
+            const clean = String(stu.phone || '').replace(/[^0-9]/g, '');
+            const intl = clean.startsWith('94') ? clean : (clean.startsWith('0') ? '94' + clean.slice(1) : '94' + clean);
+            window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+        }
     </script>
 </body>
 </html>
