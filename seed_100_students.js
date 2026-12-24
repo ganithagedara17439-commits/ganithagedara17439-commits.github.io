@@ -1,162 +1,64 @@
-// ==================== 100-STUDENT TEST DATA SEEDER (GRADES 3-13) ====================
+// ==================== 100-STUDENT EXACT ROSTER SEEDER (STU001 - STU100) ====================
 // File name: seed_100_students.js
 
 (function () {
-    const SEED_FLAG_KEY = 'ganithagedara_seed_100_applied_v1';
+    const SEED_FLAG_KEY = 'ganithagedara_seed_100_exact_v1';
     const SEED_BACKUP_KEY = 'ganithagedara_pre_seed_students_v1';
     const SEED_DATES_KEY = 'ganithagedara_fee_paid_dates_v1';
 
-    const FIRST_NAMES = [
-        'කවිඳු', 'සෙනුරි', 'තරුෂ', 'නෙතුමි', 'දිනුක', 'සහන්', 'මලිති', 'චමෝද්', 'අයේෂා', 'රවිඳු',
-        'නිපුනි', 'තිසර', 'හසිනි', 'ප්‍රමෝද්', 'කෞෂල්‍යා', 'ඉසුරු', 'දිලිනි', 'සඳුන්', 'ඔෂානි', 'මනුල'
-    ];
-    const LAST_NAMES = [
-        'සංකල්ප', 'දිල්හාරා', 'නෙත්මිණ', 'තත්සරණි', 'චමෝද්', 'පෙරේරා', 'මාරඹගේ', 'වික්‍රමසිංහ', 'ජයසිංහ', 'රත්නායක'
-    ];
-    const SUBJECTS = ['ගණිතය', 'විද්‍යාව', 'ICT', 'සංගීතය', 'ඉංග්‍රීසි'];
-    const GRADES = ['3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'];
-    const GRADE_FEES = {
-        '3': 1000, '4': 1000, '5': 1000,
-        '6': 1500, '7': 1500, '8': 1500, '9': 1500,
-        '10': 1700, '11': 1700,
-        '12': 2500, '13': 2500
-    };
-
-    function build100StudentsDataset() {
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = now.getMonth() + 1;
-        const mmddToday = `${String(month).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        const curMonthKey = `${year}-${String(month).padStart(2, '0')}`;
-        const prevMonthDate = new Date(year, month - 2, 1);
-        const prev2MonthDate = new Date(year, month - 3, 1);
-        const mPrev1 = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
-        const mPrev2 = `${prev2MonthDate.getFullYear()}-${String(prev2MonthDate.getMonth() + 1).padStart(2, '0')}`;
-
-        const list = [];
-        const paidDatesMap = {};
-
-        for (let i = 1; i <= 100; i++) {
-            const id = 'STU' + String(i).padStart(3, '0');
-            const grade = GRADES[(i - 1) % GRADES.length];
-            const subject = i <= 60 ? 'ගණිතය' : SUBJECTS[(i - 1) % SUBJECTS.length];
-            const name = `${FIRST_NAMES[i % FIRST_NAMES.length]} ${LAST_NAMES[(i * 3) % LAST_NAMES.length]}`;
-            const phone = '9477' + String(1000000 + (i * 7919) % 8999999);
-            const phone2 = (i % 4 === 0) ? ('9471' + String(1000000 + (i * 3571) % 8999999)) : '';
-
-            const isFreeCard = (i % 15 === 0); // Free card test cases
-            const monthlyFee = isFreeCard ? 0 : GRADE_FEES[grade];
-
-            // Birthday test cases: 3 students have today's birthday (STU007, STU024, STU053)
-            let dob = `${1998 + (i % 14)}-${String(((i * 5) % 12) + 1).padStart(2, '0')}-${String(((i * 7) % 27) + 1).padStart(2, '0')}`;
-            if (i === 7 || i === 24 || i === 53) {
-                dob = `${2009 + (i % 5)}-${mmddToday}`;
-            }
-
-            // Payment scenarios for testing Paid, Current Unpaid, Previous Arrears, Multi-month FIFO
-            let paidMonths = [];
-            let broughtForwardArrears = 0;
-            if (!isFreeCard) {
-                const mode = i % 5;
-                if (mode === 1 || mode === 2) {
-                    paidMonths = [mPrev2, mPrev1, curMonthKey];
-                } else if (mode === 3) {
-                    paidMonths = [mPrev2, mPrev1]; // Current month unpaid
-                } else if (mode === 4) {
-                    paidMonths = [curMonthKey]; // Past arrears test
-                    broughtForwardArrears = monthlyFee;
-                } else {
-                    paidMonths = []; // Multi-month arrears FIFO test
-                }
-            }
-
-            // Weekly attendance scenarios (4/4, 3/4, 2/4, 1/4, 0/4)
-            const attCount = i % 5;
-            const weeks = [
-                attCount >= 1,
-                attCount >= 2,
-                attCount >= 3,
-                attCount >= 4,
-                false
-            ];
-            const attendedToday = (i % 3 === 0);
-            const attendanceToday = attendedToday ? `${String(8 + (i % 3)).padStart(2, '0')}:${String(10 + (i % 45)).padStart(2, '0')} AM` : '';
-            const checkOutToday = (i % 9 === 0) ? '10:30 AM' : '';
-
-            // Record red-highlighted paid dates for paid months
-            const dayNum = String(Math.min(28, 2 + (i % 24))).padStart(2, '0');
-            paidMonths.forEach(mk => {
-                const dtStr = `${mk}-${dayNum}`;
-                paidDatesMap[`${id}|${subject}|${grade}|${mk}`] = dtStr;
-                paidDatesMap[`${id}|${mk}`] = dtStr;
-            });
-
-            list.push({
-                id,
-                name,
-                subject,
-                grade,
-                phone,
-                phone2,
-                dob,
-                waGroupLink: 'https://chat.whatsapp.com/GanithaGedaraTestGroup',
-                monthlyFee,
-                broughtForwardArrears,
-                isFreeCard,
-                photo: '',
-                paidMonths,
-                weeklyAttendance: { [curMonthKey]: weeks },
-                attendanceToday,
-                checkOutToday,
-                lastScanDate: attendedToday ? now.toISOString().slice(0, 10) : '',
-                examMarks: [
-                    { exam: '1 වාර පරීක්ෂණය', score: 45 + (i % 52) },
-                    { exam: '2 වාර පරීක්ෂණය', score: 50 + ((i * 3) % 48) }
-                ]
-            });
-        }
-
-        return { list, paidDatesMap };
-    }
-
-    function applySeeded100Students(force = false) {
-        if (!Array.isArray(window.students)) return;
-        if (!force && localStorage.getItem(SEED_FLAG_KEY) === '1') return;
-
-        if (!localStorage.getItem(SEED_BACKUP_KEY)) {
-            localStorage.setItem(SEED_BACKUP_KEY, JSON.stringify(window.students));
-        }
-
-        const { list, paidDatesMap } = build100StudentsDataset();
-        window.students = list;
-
-        const existingDates = JSON.parse(localStorage.getItem(SEED_DATES_KEY) || '{}');
-        localStorage.setItem(SEED_DATES_KEY, JSON.stringify({ ...existingDates, ...paidDatesMap }));
-        localStorage.setItem(SEED_FLAG_KEY, '1');
-
-        if (typeof persistData === 'function') persistData();
-        if (typeof refreshAllUI === 'function') refreshAllUI();
-        if (typeof renderMonthlyAttendanceSummary === 'function') renderMonthlyAttendanceSummary();
-        if (typeof updateTodayBirthdayBadge === 'function') updateTodayBirthdayBadge();
-        if (typeof showToast === 'function') {
-            showToast('Test සිසුන් 100ක් (STU001–STU100) සාර්ථකව ඇතුළත් කරන ලදී!', 'success');
-        }
-    }
-
-    window.applySeeded100Students = applySeeded100Students;
-    window.resetSeeded100Students = function () {
-        const backupRaw = localStorage.getItem(SEED_BACKUP_KEY);
-        if (!backupRaw) return;
-        window.students = JSON.parse(backupRaw);
-        localStorage.removeItem(SEED_FLAG_KEY);
-        if (typeof persistData === 'function') persistData();
-        if (typeof refreshAllUI === 'function') refreshAllUI();
-        if (typeof showToast === 'function') showToast('පෙර සිසු ලැයිස්තුව ප්‍රතිස්ථාපනය විය.', 'info');
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => setTimeout(() => applySeeded100Students(false), 250));
-    } else {
-        setTimeout(() => applySeeded100Students(false), 250);
-    }
-})();
+    const EXACT_100_ROSTER = [
+        ['STU001', 'සෙනුරි මාරඹගේ', 'ගණිතය', '3', 1000, 'Paid', 1, '2003-06-08'],
+        ['STU002', 'තරුෂ වික්‍රමසිංහ', 'ගණිතය', '4', 1000, 'Paid', 2, '2004-11-15'],
+        ['STU003', 'නෙතුමි රත්නායක', 'ගණිතය', '5', 1000, 'Unpaid', 3, '2005-04-22'],
+        ['STU004', 'දිනුක සංකල්ප', 'ගණිතය', '6', 1500, 'Arrears', 4, '2006-09-01'],
+        ['STU005', 'සහන් නෙත්මිණ', 'ගණිතය', '7', 1500, 'FIFO Due', 0, '2007-02-08'],
+        ['STU006', 'මලිති පෙරේරා', 'ගණිතය', '8', 1500, 'Paid', 1, '2008-07-15'],
+        ['STU007', 'චමෝද් ජයසිංහ', 'ගණිතය', '9', 1500, 'Paid', 2, '2014-12-25'],
+        ['STU008', 'අයේෂා දිල්හාරා', 'ගණිතය', '10', 1700, 'Unpaid', 3, '2010-05-01'],
+        ['STU009', 'රවිඳු තත්සරණි', 'ගණිතය', '11', 1700, 'Arrears', 4, '2011-10-08'],
+        ['STU010', 'නිපුනි චමෝද්', 'ගණිතය', '12', 2500, 'FIFO Due', 0, '1998-03-15'],
+        ['STU011', 'තිසර මාරඹගේ', 'ගණිතය', '13', 2500, 'Paid', 1, '1999-08-22'],
+        ['STU012', 'හසිනි වික්‍රමසිංහ', 'ගණිතය', '3', 1000, 'Paid', 2, '2000-01-01'],
+        ['STU013', 'ප්‍රමෝද් රත්නායක', 'ගණිතය', '4', 1000, 'Unpaid', 3, '2001-06-08'],
+        ['STU014', 'කෞෂල්‍යා සංකල්ප', 'ගණිතය', '5', 1000, 'Arrears', 4, '2002-11-15'],
+        ['STU015', 'ඉසුරු නෙත්මිණ', 'ගණිතය', '6', 0, 'Free Card', 0, '2003-04-22'],
+        ['STU016', 'දිලිනි පෙරේරා', 'ගණිතය', '7', 1500, 'Paid', 1, '2004-09-01'],
+        ['STU017', 'සඳුන් ජයසිංහ', 'ගණිතය', '8', 1500, 'Paid', 2, '2005-02-08'],
+        ['STU018', 'ඔෂානි දිල්හාරා', 'ගණිතය', '9', 1500, 'Unpaid', 3, '2006-07-15'],
+        ['STU019', 'මනුල තත්සරණි', 'ගණිතය', '10', 1700, 'Arrears', 4, '2007-12-22'],
+        ['STU020', 'කවිඳු චමෝද්', 'ගණිතය', '11', 1700, 'FIFO Due', 0, '2008-05-01'],
+        ['STU021', 'සෙනුරි මාරඹගේ', 'ගණිතය', '12', 2500, 'Paid', 1, '2009-10-08'],
+        ['STU022', 'තරුෂ වික්‍රමසිංහ', 'ගණිතය', '13', 2500, 'Paid', 2, '2010-03-15'],
+        ['STU023', 'නෙතුමි රත්නායක', 'ගණිතය', '3', 1000, 'Unpaid', 3, '2011-08-22'],
+        ['STU024', 'දිනුක සංකල්ප', 'ගණිතය', '4', 1000, 'Arrears', 4, '2012-12-25'],
+        ['STU025', 'සහන් නෙත්මිණ', 'ගණිතය', '5', 1000, 'FIFO Due', 0, '1999-06-08'],
+        ['STU026', 'මලිති පෙරේරා', 'ගණිතය', '6', 1500, 'Paid', 1, '2000-11-15'],
+        ['STU027', 'චමෝද් ජයසිංහ', 'ගණිතය', '7', 1500, 'Paid', 2, '2001-04-22'],
+        ['STU028', 'අයේෂා දිල්හාරා', 'ගණිතය', '8', 1500, 'Unpaid', 3, '2002-09-01'],
+        ['STU029', 'රවිඳු තත්සරණි', 'ගණිතය', '9', 1500, 'Arrears', 4, '2003-02-08'],
+        ['STU030', 'නිපුනි චමෝද්', 'ගණිතය', '10', 0, 'Free Card', 0, '2004-07-15'],
+        ['STU031', 'තිසර මාරඹගේ', 'ගණිතය', '11', 1700, 'Paid', 1, '2005-12-22'],
+        ['STU032', 'හසිනි වික්‍රමසිංහ', 'ගණිතය', '12', 2500, 'Paid', 2, '2006-05-01'],
+        ['STU033', 'ප්‍රමෝද් රත්නායක', 'ගණිතය', '13', 2500, 'Unpaid', 3, '2007-10-08'],
+        ['STU034', 'කෞෂල්‍යා සංකල්ප', 'ගණිතය', '3', 1000, 'Arrears', 4, '2008-03-15'],
+        ['STU035', 'ඉසුරු නෙත්මිණ', 'ගණිතය', '4', 1000, 'FIFO Due', 0, '2009-08-22'],
+        ['STU036', 'දිලිනි පෙරේරා', 'ගණිතය', '5', 1000, 'Paid', 1, '2010-01-01'],
+        ['STU037', 'සඳුන් ජයසිංහ', 'ගණිතය', '6', 1500, 'Paid', 2, '2011-06-08'],
+        ['STU038', 'ඔෂානි දිල්හාරා', 'ගණිතය', '7', 1500, 'Unpaid', 3, '1998-11-15'],
+        ['STU039', 'මනුල තත්සරණි', 'ගණිතය', '8', 1500, 'Arrears', 4, '1999-04-22'],
+        ['STU040', 'කවිඳු චමෝද්', 'ගණිතය', '9', 1500, 'FIFO Due', 0, '2000-09-01'],
+        ['STU041', 'සෙනුරි මාරඹගේ', 'ගණිතය', '10', 1700, 'Paid', 1, '2001-02-08'],
+        ['STU042', 'තරුෂ වික්‍රමසිංහ', 'ගණිතය', '11', 1700, 'Paid', 2, '2002-07-15'],
+        ['STU043', 'නෙතුමි රත්නායක', 'ගණිතය', '12', 2500, 'Unpaid', 3, '2003-12-22'],
+        ['STU044', 'දිනුක සංකල්ප', 'ගණිතය', '13', 2500, 'Arrears', 4, '2004-05-01'],
+        ['STU045', 'සහන් නෙත්මිණ', 'ගණිතය', '3', 0, 'Free Card', 0, '2005-10-08'],
+        ['STU046', 'මලිති පෙරේරා', 'ගණිතය', '4', 1000, 'Paid', 1, '2006-03-15'],
+        ['STU047', 'චමෝද් ජයසිංහ', 'ගණිතය', '5', 1000, 'Paid', 2, '2007-08-22'],
+        ['STU048', 'අයේෂා දිල්හාරා', 'ගණිතය', '6', 1500, 'Unpaid', 3, '2008-01-01'],
+        ['STU049', 'රවිඳු තත්සරණි', 'ගණිතය', '7', 1500, 'Arrears', 4, '2009-06-08'],
+        ['STU050', 'නිපුනි චමෝද්', 'ගණිතය', '8', 1500, 'FIFO Due', 0, '2010-11-15'],
+        ['STU051', 'තිසර මාරඹගේ', 'ගණිතය', '9', 1500, 'Paid', 1, '2011-04-22'],
+        ['STU052', 'හසිනි වික්‍රමසිංහ', 'ගණිතය', '10', 1700, 'Paid', 2, '1998-09-01'],
+        ['STU053', 'ප්‍රමෝද් රත්නායක', 'ගණිතය', '11', 1700, 'Unpaid', 3, '2013-12-25'],
+        ['STU054', 'කෞෂල්‍යා සංකල්ප', 'ගණිතය', '12', 2500, 'Arrears', 4, '2000-02-08'],
+        ['STU055', 'ඉසුරු නෙත්මිණ', 'ගණිතය', '13', 2500, 'FIFO Due', 0,
