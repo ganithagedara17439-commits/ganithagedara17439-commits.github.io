@@ -1,4 +1,4 @@
-// ==================== Ganithagedara Modular DB Backup & Restore ====================
+// ==================== Ganithagedara Modular DB Backup & Restore (Auto-UI) ====================
 // File name: db_backup.js
 
 function ggDownloadJson(obj, fileName) {
@@ -206,3 +206,78 @@ function importModularDB(event, type) {
     reader.readAsText(file);
     event.target.value = '';
 }
+
+// Automatically inject the 6-part Backup UI into the Cloud & Backup tab (tab-security)
+(function injectModularBackupUI() {
+    function mount() {
+        if (document.getElementById('gg-modular-backup-card')) return;
+        const sec = document.getElementById('tab-security');
+        if (!sec) return;
+        const card = document.createElement('div');
+        card.id = 'gg-modular-backup-card';
+        card.className = 'glass-panel rounded-3xl p-6 space-y-4 border-2 border-yellow-500/40 lg:col-span-2';
+        card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-yellow-500/20 text-yellow-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-black text-white">වෙනම Database Backup & Restore (කොටස් 6)</h3>
+                        <p class="text-xs text-slate-400">App එක update කරන්න කලින් සියලුම ගතික දත්ත වෙන වෙනම JSON ගොනු ලෙස සුරකින්න.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="exportAllModularDBs()" class="px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-black text-xs cursor-pointer">
+                    <i class="fa-solid fa-download mr-1"></i> 6ම එකවර Download කරන්න
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="p-4 rounded-2xl bg-slate-950/80 border border-blue-500/40 space-y-2.5">
+                    <div class="text-xs font-black text-blue-300"><i class="fa-solid fa-user-graduate mr-1"></i> 1. Student Data</div>
+                    <div class="flex flex-col gap-1.5">
+                        <button type="button" onclick="exportModularDB('students')" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs cursor-pointer">Download Students</button>
+                        <label class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-blue-400/40 text-blue-200 font-bold text-xs text-center cursor-pointer">Restore Students<input type="file" accept=".json" onchange="importModularDB(event, 'students')" class="hidden"></label>
+                    </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/80 border border-emerald-500/40 space-y-2.5">
+                    <div class="text-xs font-black text-emerald-300"><i class="fa-solid fa-calendar-check mr-1"></i> 2. Attendance</div>
+                    <div class="flex flex-col gap-1.5">
+                        <button type="button" onclick="exportModularDB('attendance')" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs cursor-pointer">Download Attendance</button>
+                        <label class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-400/40 text-emerald-200 font-bold text-xs text-center cursor-pointer">Restore Attendance<input type="file" accept=".json" onchange="importModularDB(event, 'attendance')" class="hidden"></label>
+                    </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/80 border border-amber-500/40 space-y-2.5">
+                    <div class="text-xs font-black text-amber-300"><i class="fa-solid fa-sack-dollar mr-1"></i> 3. Payments & Fees</div>
+                    <div class="flex flex-col gap-1.5">
+                        <button type="button" onclick="exportModularDB('payments')" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer">Download Payments</button>
+                        <label class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-200 font-bold text-xs text-center cursor-pointer">Restore Payments<input type="file" accept=".json" onchange="importModularDB(event, 'payments')" class="hidden"></label>
+                    </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/80 border border-purple-500/40 space-y-2.5">
+                    <div class="text-xs font-black text-purple-300"><i class="fa-solid fa-clock mr-1"></i> 4. Timetable & Extra</div>
+                    <div class="flex flex-col gap-1.5">
+                        <button type="button" onclick="exportModularDB('schedule')" class="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs cursor-pointer">Download Schedule</button>
+                        <label class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-purple-400/40 text-purple-200 font-bold text-xs text-center cursor-pointer">Restore Schedule<input type="file" accept=".json" onchange="importModularDB(event, 'schedule')" class="hidden"></label>
+                    </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/80 border border-sky-500/40 space-y-2.5">
+                    <div class="text-xs font-black text-sky-300"><i class="fa-solid fa-book-open mr-1"></i> 5. Study Materials</div>
+                    <div class="flex flex-col gap-1.5">
+                        <button type="button" onclick="exportModularDB('materials')" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs cursor-pointer">Download Materials</button>
+                        <label class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-sky-200 font-bold text-xs text-center cursor-pointer">Restore Materials<input type="file" accept=".json" onchange="importModularDB(event, 'materials')" class="hidden"></label>
+                    </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/80 border border-pink-500/40 space-y-2.5">
+                    <div class="text-xs font-black text-pink-300"><i class="fa-solid fa-sliders mr-1"></i> 6. Settings & Logs</div>
+                    <div class="flex flex-col gap-1.5">
+                        <button type="button" onclick="exportModularDB('settings')" class="w-full py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-black text-xs cursor-pointer">Download Settings</button>
+                        <label class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-pink-400/40 text-pink-200 font-bold text-xs text-center cursor-pointer">Restore Settings<input type="file" accept=".json" onchange="importModularDB(event, 'settings')" class="hidden"></label>
+                    </div>
+                </div>
+            </div>
+        `;
+        sec.appendChild(card);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+    else mount();
+})();
