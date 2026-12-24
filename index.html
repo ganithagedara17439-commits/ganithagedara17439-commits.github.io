@@ -1658,7 +1658,8 @@
             } catch (e) {}
         }
 
-        let currentMonth = '2026-12';
+        let currentMonth = getRealMonthKey();
+        let lastSeenRealMonth = currentMonth;
         let soundEnabled = true;
         let autoWhatsAppEnabled = true;
         let deadlineSimMode = 'AFTER_2ND';
@@ -1791,6 +1792,56 @@
         const AUTO_BACKUP_TIME_KEY_V23 = 'ganithagedara_auto_backup_time_v23';
         const LMS_STATE_KEY = 'ganithagedara_full_state_v18';
 
+        // ==================== DAY / MONTH ROLLOVER & RECORD SYNC ====================
+        function getRealMonthKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        // Clears "today" fields that belong to an earlier day. Returns true if anything changed.
+        function resetDailyAttendanceIfNewDay() {
+            const today = getTodayDateKey();
+            let changed = false;
+            students.forEach(stu => {
+                [stu, ...Object.values(stu.subjGradeData || {})].forEach(rec => {
+                    if (rec.attendanceToday && rec.lastScanDate !== today) { rec.attendanceToday = ''; changed = true; }
+                    if (rec.checkOutToday && rec.checkOutDate !== today) { rec.checkOutToday = ''; changed = true; }
+                });
+            });
+            Object.keys(autoWhatsAppSentToday).forEach(k => {
+                if (autoWhatsAppSentToday[k] !== today) delete autoWhatsAppSentToday[k];
+            });
+            return changed;
+        }
+
+        function checkDayAndMonthRollover() {
+            let changed = resetDailyAttendanceIfNewDay();
+            const realMonth = getRealMonthKey();
+            if (realMonth !== lastSeenRealMonth) {
+                // Follow the calendar unless the admin is deliberately viewing another month
+                if (currentMonth === lastSeenRealMonth) {
+                    currentMonth = realMonth;
+                    const ms = document.getElementById('active-month-select');
+                    if (ms) ms.value = currentMonth;
+                    changed = true;
+                }
+                lastSeenRealMonth = realMonth;
+            }
+            if (changed) {
+                refreshAllUI();
+                renderMonthlyAttendanceSummary();
+                renderAbsenteeReport();
+            }
+        }
+
+        // The edit form and timetable write to the student; copy those values to the per-subject record
+        function syncStudentFeeToBucket(stu) {
+            const bucket = stu.subjGradeData && stu.subjGradeData[getStuPrimaryKey(stu)];
+            if (!bucket) return;
+            bucket.monthlyFee = Number(stu.monthlyFee || 0);
+            bucket.broughtForwardArrears = Number(stu.broughtForwardArrears || 0);
+        }
+
         // ==================== INITIALIZATION & STORAGE ====================
         window.onload = function() {
             try {
@@ -1809,7 +1860,7 @@
                     try {
                         const parsedTt = JSON.parse(savedTt);
                         if (parsedTt && typeof parsedTt === 'object') {
-                            classTimetable = { ...classTimetable, ...parsedTt };
+                            classTimetable = parsedTt;
                         }
                     } catch (e) {}
                 }
@@ -1831,6 +1882,19 @@
                 if (savedTpls) { try { holidayTemplates = JSON.parse(savedTpls); } catch (e) {} }
 
                 normalizeExistingSubjects();
+                // Repair records saved by the earlier version
+                students.forEach(stu => {
+                    const bucket = stu.subjGradeData && stu.subjGradeData[getStuPrimaryKey(stu)];
+                    if (bucket) bucket.paidMonths = [...new Set([...(bucket.paidMonths || []), ...(stu.paidMonths || [])])];
+                    syncStudentFeeToBucket(stu);
+                });
+                resetDailyAttendanceIfNewDay();
+                // A brand-new browser only has sample data: do not promote grades on first open
+                const isFirstRun = !savedSnap && !savedData;
+                if (isFirstRun && new Date().getMonth() === 11 && !lastPromotedYear) {
+                    lastPromotedYear = String(new Date().getFullYear());
+                    localStorage.setItem('ganithagedara_last_promoted_year', lastPromotedYear);
+                }
                 refreshAllUI();
                 const gSelInit = document.getElementById('tt-grade');
                 if (gSelInit) loadTimetableForGrade(gSelInit.value);
@@ -1843,6 +1907,7 @@
                 updateAutoBackupBadgeV23();
                 runDirtyAutoBackupV23();
                 setInterval(() => runDirtyAutoBackupV23(), 30000);
+                setInterval(checkDayAndMonthRollover, 30000);
             } catch (e) {
                 console.error("Init error:", e);
             }
@@ -1924,11 +1989,6 @@
             if (snap.waDailySentLog && typeof snap.waDailySentLog === 'object') waDailySentLog = snap.waDailySentLog;
             if (Array.isArray(snap.pendingWaQueue)) pendingWaQueue = snap.pendingWaQueue;
             if (typeof snap.lastPromotedYear === 'string') lastPromotedYear = snap.lastPromotedYear;
-            if (typeof snap.currentMonth === 'string' && ALL_MONTHS_ORDER.includes(snap.currentMonth)) {
-                currentMonth = snap.currentMonth;
-                const ms = document.getElementById('active-month-select');
-                if (ms) ms.value = currentMonth;
-            }
             if (typeof snap.soundEnabled === 'boolean') soundEnabled = snap.soundEnabled;
             if (typeof snap.autoWhatsAppEnabled === 'boolean') autoWhatsAppEnabled = snap.autoWhatsAppEnabled;
             normalizeExistingSubjects();
@@ -2068,7 +2128,7 @@
 
         function logoutSystem() {
             if (firebaseAuth) firebaseAuth.signOut();
-            ['student-modal', 'idcard-modal', 'bulk-qr-modal', 'duplicate-scan-overlay'].forEach(id => {
+            ['student-modal', 'idcard-modal', 'bulk-qr-modal', 'duplicate-scan-overlay', 'birthday-instant-modal'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
             });
@@ -2218,7 +2278,7 @@
             } else {
                 title.textContent = 'නව සිසුවෙකු ඇතුළත් කිරීම';
                 editHidden.value = '';
-                const nextNum = students.length + 1;
+                const nextNum = students.reduce((max, s) => Math.max(max, parseInt(stripStuPrefix(s.id), 10) || 0), 0) + 1;
                 idInput.value = String(nextNum).padStart(3, '0');
                 idInput.readOnly = false;
                 const subjEl = document.getElementById('stu-subject');
@@ -2285,6 +2345,7 @@
                 const idx = students.findIndex(s => s.id === editId);
                 if (idx !== -1) {
                     students[idx] = { ...students[idx], subject, grade, name, phone, phone2, dob, waGroupLink, isFreeCard, monthlyFee, broughtForwardArrears, photo };
+                    syncStudentFeeToBucket(students[idx]);
                 }
                 showToast(`${name} ගේ තොරතුරු යාවත්කාලීන විය!`, 'success');
                 if (idx !== -1 && typeof maybeTriggerInstantBirthdayOnEnroll === 'function') {
@@ -2298,6 +2359,7 @@
                 const newStuObj = {
                     id, subject, name, grade, phone, phone2, dob, waGroupLink, monthlyFee, broughtForwardArrears, isFreeCard, photo,
                     paidMonths: [],
+                    feeStartMonth: getRealMonthKey(),
                     weeklyAttendance: { [currentMonth]: [false, false, false, false, false] },
                     attendanceToday: '',
                     checkOutToday: '',
@@ -2342,6 +2404,11 @@
             if (!stu.weeklyAttendance) stu.weeklyAttendance = {};
             if (!stu.weeklyAttendance[currentMonth]) stu.weeklyAttendance[currentMonth] = [false, false, false, false, false];
             stu.weeklyAttendance[currentMonth][weekIdx] = !stu.weeklyAttendance[currentMonth][weekIdx];
+            const bucket = stu.subjGradeData && stu.subjGradeData[getStuPrimaryKey(stu)];
+            if (bucket) {
+                if (!bucket.weeklyAttendance) bucket.weeklyAttendance = {};
+                bucket.weeklyAttendance[currentMonth] = [...stu.weeklyAttendance[currentMonth]];
+            }
             persistData();
             renderWeeklyGrid();
         }
@@ -2351,11 +2418,11 @@
             const amt = Math.max(0, Number(arrearsAmount || 0));
             if (amt === 0) return { months: 0, text: 'හිඟ මාස ගණන: 0 (හිඟ නොමැත)' };
             const g = parseInt(grade, 10);
-            const fee = Number(monthlyFee || classFees[String(grade)] || 1700);
+            const fee = Number(monthlyFee || getFeeForSubjGrade(DEFAULT_SUBJECT, grade) || 1700);
             if (g === 6 || g === 10) {
                 const prevGrade = String(g - 1);
-                const oldRate = Number(classFees[prevGrade] || (g === 6 ? 1000 : 1500));
-                const newRate = Number(classFees[String(g)] || (g === 6 ? 1500 : 1700));
+                const oldRate = Number(getFeeForSubjGrade(DEFAULT_SUBJECT, prevGrade) || (g === 6 ? 1000 : 1500));
+                const newRate = Number(getFeeForSubjGrade(DEFAULT_SUBJECT, String(g)) || (g === 6 ? 1500 : 1700));
                 if (amt > newRate) {
                     const remainingOld = amt - newRate;
                     const oldMonths = remainingOld / oldRate;
@@ -2405,6 +2472,7 @@
                         lastScanDate: stu.lastScanDate || '',
                         attendanceToday: stu.attendanceToday || '',
                         checkOutToday: stu.checkOutToday || '',
+                        checkOutDate: stu.checkOutDate || '',
                         broughtForwardArrears: Number(stu.broughtForwardArrears || 0),
                         monthlyFee: Number(stu.monthlyFee || getFeeForSubjGrade(subj, grd) || 0)
                     };
@@ -2412,6 +2480,7 @@
                     stu.subjGradeData[key] = {
                         subject: subj,
                         grade: grd,
+                        feeStartMonth: getRealMonthKey(),
                         paidMonths: [],
                         weeklyAttendance: {},
                         lastScanDate: '',
@@ -2431,6 +2500,7 @@
             stu.lastScanDate = bucket.lastScanDate || '';
             stu.attendanceToday = bucket.attendanceToday || '';
             stu.checkOutToday = bucket.checkOutToday || '';
+            stu.checkOutDate = bucket.checkOutDate || '';
             stu.broughtForwardArrears = Number(bucket.broughtForwardArrears || 0);
         }
 
@@ -2469,10 +2539,13 @@
                 : (isPrimary ? Number(stu.monthlyFee || 0) : Number(getFeeForSubjGrade(subj, grd) || 0));
 
             const curIdx = ALL_MONTHS_ORDER.indexOf(currentMonth);
-            const startIdx = Math.max(0, ALL_MONTHS_ORDER.indexOf(LEGACY_ARREARS_START));
+            // Records made before this fix have no start month and keep the old rule
+            const joined = isPrimary ? stu.feeStartMonth : (bucket ? bucket.feeStartMonth : getRealMonthKey());
+            const firstMonth = joined && joined > LEGACY_ARREARS_START ? joined : LEGACY_ARREARS_START;
+            const startIdx = Math.max(0, ALL_MONTHS_ORDER.indexOf(firstMonth));
             const activeRange = curIdx >= startIdx
                 ? ALL_MONTHS_ORDER.slice(startIdx, curIdx + 1)
-                : [currentMonth];
+                : (joined && currentMonth < joined ? [] : [currentMonth]);
             const unpaidAll = activeRange.filter(m => !paidMonths.includes(m));
             const pastUnpaid = unpaidAll.filter(m => m !== currentMonth);
             const isCurrentPaid = paidMonths.includes(currentMonth);
@@ -2552,6 +2625,8 @@
         }
 
         function quickScan(id) {
+            const stu = students.find(s => s.id === id);
+            if (!stu) return;
             executeFeePaymentFromScan(stu, getStuSubject(stu), String(stu.grade));
         }
 
@@ -2672,6 +2747,7 @@
         }
 
         function processScan() {
+            checkDayAndMonthRollover();
             const inputEl = document.getElementById('scanner-input');
             const rawCode = inputEl.value.trim().toUpperCase();
             inputEl.value = '';
@@ -2792,8 +2868,11 @@
 
             const { bucket: attBucket, isPrimary: isPrimaryAtt } = ensureSubjGradeBucket(stu, selectedSubject, selectedGrade);
 
+            checkDayAndMonthRollover();
+
             if (scanMode === 'OUT') {
                 attBucket.checkOutToday = nowTime;
+                attBucket.checkOutDate = getTodayDateKey();
                 if (isPrimaryAtt) syncPrimaryBucketToLegacy(stu, attBucket);
                 persistData();
                 refreshAllUI();
@@ -2812,7 +2891,7 @@
                 return;
             }
 
-            const todayIso = new Date().toISOString().slice(0, 10);
+            const todayIso = getTodayDateKey();
             if (attBucket.lastScanDate === todayIso || Boolean(attBucket.attendanceToday)) {
                 playBeep('siren');
                 showDuplicateScanAlert(stu);
@@ -2861,7 +2940,7 @@
             if (info.isFreeCard) {
                 playBeep('success');
                 if (autoWhatsAppEnabled && !autoWhatsAppSentToday['ARR_' + stu.id]) {
-                    autoWhatsAppSentToday['ARR_' + stu.id] = true;
+                    autoWhatsAppSentToday['ARR_' + stu.id] = getTodayDateKey();
                     setTimeout(() => {
                         dispatchToStudentNumbers(stu, 'ARRIVAL', `දරුවා ආරක්ෂිතව ගණිතගෙදර (${selectedSubject} - ${selectedGrade} ශ්‍රේණිය) පන්තියට සහභාගී වී සිටියි. 😊🎉
 (${stu.name} • ${nowTime})`);
@@ -2891,7 +2970,7 @@
             } else if (info.totalDueAmount === 0) {
                 playBeep('success');
                 if (autoWhatsAppEnabled && !autoWhatsAppSentToday['ARR_' + stu.id]) {
-                    autoWhatsAppSentToday['ARR_' + stu.id] = true;
+                    autoWhatsAppSentToday['ARR_' + stu.id] = getTodayDateKey();
                     setTimeout(() => {
                         dispatchToStudentNumbers(stu, 'ARRIVAL', `දරුවා ආරක්ෂිතව ගණිතගෙදර (${selectedSubject} - ${selectedGrade} ශ්‍රේණිය) පන්තියට සහභාගී වී සිටියි. 😊🎉
 (${stu.name} • ${nowTime})`);
@@ -2922,7 +3001,7 @@
                 const isSecondMonthOverdue = info.totalDueMonths.length >= 2 && isPastSecondWeek();
                 playBeep(isSecondMonthOverdue ? 'siren' : 'alert');
                 if (autoWhatsAppEnabled && !autoWhatsAppSentToday['ARR_' + stu.id]) {
-                    autoWhatsAppSentToday['ARR_' + stu.id] = true;
+                    autoWhatsAppSentToday['ARR_' + stu.id] = getTodayDateKey();
                     setTimeout(() => {
                         dispatchToStudentNumbers(stu, 'ARRIVAL', `දරුවා ආරක්ෂිතව ගණිතගෙදර (${selectedSubject} - ${selectedGrade} ශ්‍රේණිය) පන්තියට සහභාගී වී සිටියි. 😊🎉
 (${stu.name} • ${nowTime})`);
@@ -3032,14 +3111,14 @@
                 const prefix = `${dateKey}|`;
                 for (const k of Object.keys(waDailySentLog)) {
                     if (k.startsWith(prefix) && k.endsWith(`|${cleanPhone}`)) {
-                        if (k.split('|')[1] === String(type || '').toUpperCase()) return true;
+                        if (k.split('|')[1] === String(type || '').toUpperCase() && k.split('|')[2] === String(stuId)) return true;
                     }
                 }
             }
             if (Array.isArray(pendingWaQueue) && pendingWaQueue.some(q =>
                 q.date === dateKey && normalizePhone(q.phone) === cleanPhone &&
                 (q.status === 'SENT' || q.status === 'LOCKED') &&
-                (q.msgFingerprint === fp || q.type === String(type || '').toUpperCase())
+                (q.msgFingerprint === fp || (q.type === String(type || '').toUpperCase() && q.stuId === stuId))
             )) return true;
             return false;
         }
@@ -3282,11 +3361,11 @@
         function markStudentPaidAll(id) {
             const stu = students.find(s => s.id === id);
             if (!stu) return;
-            const curIdx = ALL_MONTHS_ORDER.indexOf(currentMonth);
-            const activeRange = ALL_MONTHS_ORDER.slice(0, curIdx + 1);
-            if (!stu.paidMonths) stu.paidMonths = [];
-            activeRange.forEach(m => { if (!stu.paidMonths.includes(m)) stu.paidMonths.push(m); });
-            stu.broughtForwardArrears = 0;
+            const { bucket } = ensureSubjGradeBucket(stu, getStuSubject(stu), stu.grade);
+            const due = getStudentFeeSummary(stu).totalDueMonths;
+            bucket.paidMonths = [...new Set([...(bucket.paidMonths || []), ...due])];
+            bucket.broughtForwardArrears = 0;
+            syncPrimaryBucketToLegacy(stu, bucket);
             persistData();
             refreshAllUI();
             playBeep('success');
@@ -3605,7 +3684,7 @@
             };
             if (!isNaN(feeVal) && feeVal >= 0) {
                 classFees[key] = feeVal;
-                students.forEach(s => { if (getStuSubject(s) === subj && String(s.grade) === String(g) && !s.isFreeCard) s.monthlyFee = feeVal; });
+                students.forEach(s => { if (getStuSubject(s) === subj && String(s.grade) === String(g) && !s.isFreeCard) { s.monthlyFee = feeVal; syncStudentFeeToBucket(s); } });
             }
             // Automatically sync this class's WhatsApp Group Link & End Time into the zero-touch monthly scheduler
             if (typeof loadMonthlyAutoConfig === 'function' && typeof saveMonthlyAutoConfigObj === 'function') {
@@ -4058,6 +4137,10 @@
             reader.onload = function(evt) {
                 try {
                     const data = JSON.parse(evt.target.result);
+                    if (data && data.data && data.data['ganithagedara_students_v3']) {
+                        showToast('මෙය Google Drive Backup ගොනුවකි. Drive Backup කොටසේ Restore බොත්තම භාවිත කරන්න.', 'error');
+                        return;
+                    }
                     if (Array.isArray(data)) students = data;
                     else if (data && typeof data === 'object') applyFullStateSnapshot(data);
                     else { showToast('වැරදි Backup ගොනුවකි!', 'error'); return; }
@@ -4166,7 +4249,8 @@
                         else {
                             const nextGrade = String(gNum + 1);
                             stu.grade = nextGrade;
-                            if (!stu.isFreeCard && classFees[nextGrade] !== undefined) stu.monthlyFee = Number(classFees[nextGrade]);
+                            const nextFee = getFeeForSubjGrade(getStuSubject(stu), nextGrade);
+                            if (!stu.isFreeCard && nextFee > 0) { stu.monthlyFee = nextFee; syncStudentFeeToBucket(stu); }
                         }
                         promotedCount++;
                     }
@@ -4184,7 +4268,7 @@
 
             let noticeMeta = null;
             try { noticeMeta = JSON.parse(localStorage.getItem('ganithagedara_auto_promo_notice_v23') || 'null'); } catch (e) {}
-            if (infoBanner && (lastPromotedYear === yearStr || (noticeMeta && noticeMeta.year === yearStr))) {
+            if (infoBanner && noticeMeta && noticeMeta.year === yearStr) {
                 if (infoText) {
                     const cnt = noticeMeta && noticeMeta.promotedCount ? ` (සිසුන් ${noticeMeta.promotedCount} ක්)` : '';
                     infoText.textContent = `${yearStr} දෙසැම්බර් 1 දිනට සිසුන්ගේ ශ්‍රේණි උසස්වීම ස්වයංක්‍රීයව සිදු වී ඇත${cnt}.`;
@@ -4373,9 +4457,16 @@
             return `${period}${h12}${mm === 0 ? '.00' : ':' + String(mm).padStart(2, '0')}`;
         }
 
+        function getLocalIsoDate(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+        }
+
         function createExtraClassDraftRow(data = {}) {
             const id = 'EXROW_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-            const dateVal = data.date || '2026-12-22';
+            const dateVal = data.date || getLocalIsoDate();
             const subjVal = data.subject || DEFAULT_SUBJECT;
             const gradeVal = String(data.grade || '11');
             const startVal = data.startTime || '08:00';
@@ -4432,7 +4523,7 @@
         function addExtraClassRow(preset = null) {
             const wrap = document.getElementById('extra-class-draft-rows');
             if (!wrap) return;
-            wrap.appendChild(createExtraClassDraftRow(preset || { date: '2026-12-22', grade: '11', startTime: '08:00', endTime: '10:00', institute: 'ගණිතගෙදර - වල්ගම' }));
+            wrap.appendChild(createExtraClassDraftRow(preset || { date: getLocalIsoDate(), grade: '11', startTime: '08:00', endTime: '10:00', institute: 'ගණිතගෙදර - වල්ගම' }));
         }
 
         function initExtraClassDraftRows() {
@@ -4440,9 +4531,9 @@
             if (!wrap) return;
             wrap.innerHTML = '';
             [
-                { date: '2026-12-22', grade: '11', startTime: '08:00', endTime: '10:00', institute: 'ගණිතගෙදර - වල්ගම' },
-                { date: '2026-12-23', grade: '9', startTime: '19:00', endTime: '21:00', institute: 'ගණිතගෙදර - වල්ගම' },
-                { date: '2026-12-24', grade: '10', startTime: '19:00', endTime: '21:00', institute: 'ගණිතගෙදර - වල්ගම' }
+                { date: getLocalIsoDate(0), grade: '11', startTime: '08:00', endTime: '10:00', institute: 'ගණිතගෙදර - වල්ගම' },
+                { date: getLocalIsoDate(1), grade: '9', startTime: '19:00', endTime: '21:00', institute: 'ගණිතගෙදර - වල්ගම' },
+                { date: getLocalIsoDate(2), grade: '10', startTime: '19:00', endTime: '21:00', institute: 'ගණිතගෙදර - වල්ගම' }
             ].forEach(ex => addExtraClassRow(ex));
         }
 
@@ -4524,7 +4615,7 @@
 
             const tomorrow = new Date();
             tomorrow.setDate(tomorrow.getDate() + 1);
-            activeTomorrowExtra = extraClasses.find(x => x.date === tomorrow.toISOString().slice(0, 10)) || null;
+            activeTomorrowExtra = extraClasses.find(x => x.date === getLocalIsoDate(1)) || null;
             const banner = document.getElementById('extra-class-alert-banner');
             const textEl = document.getElementById('extra-class-alert-text');
             if (banner && textEl) {
@@ -5746,6 +5837,7 @@
                 if (stuMmDd !== mmdd) continue;
                 const logKey = `${yearStr}|${stu.id}`;
                 if (sentLog[logKey] && sentLog[logKey].status === 'SENT') continue;
+                if (!loadMonthlyAutoConfig().webhookUrl && (!isAdminViewOpen() || birthdayPrompted.has(birthdayPromptKey(stu)))) continue;
                 await dispatchStudentBirthdayToGroup(stu, false);
             }
         }
@@ -6395,6 +6487,20 @@
 
     <script>
         let pendingBirthdayApprovalItems = [];
+        const birthdayPrompted = new Set(); // shown this session; the timer does not re-open these
+
+        function birthdayPromptKey(stu) { return `${getTodayDateKey()}|${stu.id}`; }
+
+        function isBirthdaySent(stu) {
+            const e = loadBirthdaySentLog()[`${new Date().getFullYear()}|${stu.id}`];
+            return Boolean(e && e.status === 'SENT');
+        }
+
+        // Never show student names and photos over the login screen or student portal
+        function isAdminViewOpen() {
+            const app = document.getElementById('app-container');
+            return Boolean(app && !app.classList.contains('hidden'));
+        }
 
         function getTodayBirthdayStudents() {
             const nowD = new Date();
@@ -6409,7 +6515,10 @@
             for (let i = 0; i < stuList.length; i++) {
                 const stu = stuList[i];
                 // Ensure distinct color themes when multiple students share the same birthday!
-                const themeKey = themeKeys[i % themeKeys.length];
+                // A single card follows the saved theme preference
+                const themeKey = stuList.length === 1
+                    ? themeKeys.find(k => BIRTHDAY_THEMES[k] === pickBirthdayTheme(stu))
+                    : themeKeys[i % themeKeys.length];
                 const imageBase64 = await generateBirthdayGreetingImageDataUrl(stu, themeKey);
                 const subj = getStuSubject(stu);
                 const grd = String(stu.grade);
@@ -6457,7 +6566,9 @@
         }
 
         function openBirthdayInstantModal(stu, imageBase64, caption, grp) {
-            const todayAll = getTodayBirthdayStudents();
+            if (!isAdminViewOpen()) return;
+            const todayAll = getTodayBirthdayStudents().filter(s => !isBirthdaySent(s));
+            (todayAll.length ? todayAll : [stu]).forEach(s => birthdayPrompted.add(birthdayPromptKey(s)));
             if (todayAll.length >= 2) {
                 openBirthdayApprovalModalForStudents(todayAll);
             } else {
@@ -6493,10 +6604,12 @@
             const sentLog = (typeof loadBirthdaySentLog === 'function') ? loadBirthdaySentLog() : {};
             const yearStr = String(new Date().getFullYear());
             let webhookSent = 0;
+            let webhookFailed = 0;
 
             for (let i = 0; i < pendingBirthdayApprovalItems.length; i++) {
                 const it = pendingBirthdayApprovalItems[i];
                 const yrKey = `${yearStr}|${it.stu.id}`;
+                if (sentLog[yrKey] && sentLog[yrKey].status === 'SENT') continue;
                 if (cfg.webhookUrl) {
                     try {
                         const headers = { 'Content-Type': 'application/json' };
@@ -6524,20 +6637,26 @@
                                 sentAt: new Date().toISOString()
                             })
                         });
-                        if (resp.ok) {
+                        if (!resp.ok) webhookFailed++;
+                        else {
                             webhookSent++;
                             sentLog[yrKey] = { at: new Date().toISOString(), status: 'SENT', theme: it.themeKey };
                         }
-                    } catch (e) {}
+                    } catch (e) { webhookFailed++; }
                 } else {
                     // Fallback: download each distinct-color PNG and open WhatsApp group for first item
                     downloadSingleBirthdayItem(i);
+                    sentLog[yrKey] = { at: new Date().toISOString(), status: 'SENT', mode: 'MANUAL', theme: it.themeKey };
                 }
             }
 
             if (typeof saveBirthdaySentLog === 'function') saveBirthdaySentLog(sentLog);
 
-            if (cfg.webhookUrl && webhookSent > 0) {
+            if (cfg.webhookUrl) {
+                if (webhookFailed) {
+                    showToast(`උපන්දින PNG ${webhookFailed} ක් යැවීම අසාර්ථකයි. නැවත උත්සාහ කරන්න.`, 'error');
+                    return;
+                }
                 showToast(`Admin අවසරය මත උපන්දින PNG ${webhookSent} ක් WhatsApp කණ්ඩායම් වෙත යවන ලදී!`, 'success');
                 closeBirthdayInstantModal();
             } else {
