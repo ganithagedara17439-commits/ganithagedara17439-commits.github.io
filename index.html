@@ -403,14 +403,11 @@
                         </div>
                     </div>
 
-                    <!-- Scan Mode (Check-In vs Check-Out) -->
-                    <div class="mt-3 grid grid-cols-2 gap-2">
-                        <button id="mode-checkin-btn" onclick="setScanMode('IN')" class="py-2 px-3 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-300 text-xs font-black transition cursor-pointer">
-                            <i class="fa-solid fa-right-to-bracket mr-1"></i> පැමිණීම (Check-In)
-                        </button>
-                        <button id="mode-checkout-btn" onclick="setScanMode('OUT')" class="py-2 px-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold transition cursor-pointer">
-                            <i class="fa-solid fa-right-from-bracket mr-1"></i> පිටවීම (Check-Out)
-                        </button>
+                    <!-- Attendance Mode (Date Only) -->
+                    <div class="mt-3">
+                        <div id="mode-checkin-btn" class="py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 text-xs font-black text-center">
+                            <i class="fa-solid fa-calendar-check mr-1"></i> පැමිණීම සටහන් කිරීම (දිනය පමණි)
+                        </div>
                     </div>
 
                     <!-- Quick Test Demo Buttons -->
@@ -495,7 +492,7 @@
                     <i class="fa-solid fa-calendar-check"></i> සතිපතා පැමිණීම්
                 </button>
                 <button onclick="switchMainTab('tab-daily-log')" id="btn-tab-daily-log" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-white/5 transition flex items-center gap-2 cursor-pointer">
-                    <i class="fa-solid fa-clock-rotate-left"></i> අද පැමිණීම් & පිටවීම්
+                    <i class="fa-solid fa-calendar-check"></i> අද පැමිණීම්
                 </button>
                 <button onclick="switchMainTab('tab-lms-content')" id="btn-tab-lms-content" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-white/5 transition flex items-center gap-2 cursor-pointer">
                     <i class="fa-solid fa-book-open"></i> නිබන්ධන (PDF) & වීඩියෝ
@@ -656,7 +653,7 @@
                     <h2 class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
                         <i class="fa-solid fa-clock-rotate-left text-emerald-400"></i> අද දින ස්කෑන් වූ පැමිණීම් වාර්තාව (Today's Live Attendance Log)
                     </h2>
-                    <p class="text-xs text-slate-400 mt-0.5">පන්තියට පැමිණ කාඩ්පත ස්කෑන් කළ සිසුන් සහ ඇතුළු වූ නිශ්චිත වේලාවන් මෙහි සටහන් වේ</p>
+                    <p class="text-xs text-slate-400 mt-0.5">පන්තියට පැමිණ කාඩ්පත ස්කෑන් කළ සිසුන් සහ පැමිණි දිනය මෙහි සටහන් වේ</p>
                 </div>
                 <button onclick="exportTodayAttendanceCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition flex items-center gap-2 cursor-pointer self-start">
                     <i class="fa-solid fa-file-excel"></i> අද පැමිණීම බාගත කරන්න (CSV)
@@ -666,8 +663,7 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-900 text-slate-300 text-[11px] uppercase tracking-wider border-b border-slate-800">
-                            <th class="py-3.5 px-4">පැමිණි වේලාව (In)</th>
-                            <th class="py-3.5 px-4">පිටවූ වේලාව (Out)</th>
+                            <th class="py-3.5 px-4">පැමිණි දිනය</th>
                             <th class="py-3.5 px-4">ID</th>
                             <th class="py-3.5 px-4">සිසුවාගේ නම</th>
                             <th class="py-3.5 px-4">ශ්‍රේණිය</th>
@@ -1594,15 +1590,7 @@
                 </div>
             </div>
 
-            <!-- Live Attendance Mode Toggle (only shown for Attendance) -->
-            <div id="scan-modal-inout-row" class="grid grid-cols-2 gap-2">
-                <button type="button" id="scan-modal-in-btn" onclick="setScanMode('IN'); updateScanActionPreview();" class="py-2 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-300 text-xs font-black cursor-pointer">
-                    <i class="fa-solid fa-right-to-bracket mr-1"></i> පැමිණීම (Check-In)
-                </button>
-                <button type="button" id="scan-modal-out-btn" onclick="setScanMode('OUT'); updateScanActionPreview();" class="py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold cursor-pointer">
-                    <i class="fa-solid fa-right-from-bracket mr-1"></i> පිටවීම (Check-Out)
-                </button>
-            </div>
+
 
             <!-- Dynamic Summary Box -->
             <div id="scan-modal-summary" class="p-3 rounded-2xl bg-slate-950/85 border border-slate-800 text-xs text-slate-200 leading-relaxed"></div>
@@ -1816,7 +1804,8 @@
                 isFreeCard: false,
                 paidMonths: ['2026-10', '2026-11', '2026-12'],
                 weeklyAttendance: { '2026-12': [true, true, false, false, false] },
-                attendanceToday: '08:25 AM',
+                lastScanDate: new Date().toISOString().slice(0, 10),
+                attendanceToday: new Date().toISOString().slice(0, 10),
                 checkOutToday: '',
                 examMarks: [
                     { exam: '1 වාර පරීක්ෂණය', score: 78 },
@@ -2654,17 +2643,8 @@
 
         // ==================== SCANNER ENGINE ====================
         function setScanMode(mode) {
-            scanMode = mode;
-            const inBtn = document.getElementById('mode-checkin-btn');
-            const outBtn = document.getElementById('mode-checkout-btn');
-            if (mode === 'IN') {
-                inBtn.className = 'py-2 px-3 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-300 text-xs font-black transition cursor-pointer';
-                outBtn.className = 'py-2 px-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold transition cursor-pointer';
-            } else {
-                outBtn.className = 'py-2 px-3 rounded-xl bg-blue-500/25 border border-blue-400 text-blue-300 text-xs font-black transition cursor-pointer';
-                inBtn.className = 'py-2 px-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold transition cursor-pointer';
-            }
-            document.getElementById('scanner-input').focus();
+            scanMode = 'IN';
+            document.getElementById('scanner-input')?.focus();
         }
 
         function quickScan(id) {
@@ -2728,13 +2708,13 @@
             if (choice === 'FEE') {
                 feeBtn.className = 'p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-500/20 text-center transition cursor-pointer space-y-1 shadow-lg';
                 attBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-700 bg-slate-900/90 hover:border-emerald-400 text-center transition cursor-pointer space-y-1';
-                inoutRow.classList.add('hidden');
+                if (inoutRow) inoutRow.classList.add('hidden');
                 confirmBtn.className = 'flex-1 py-3 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer';
                 confirmBtn.innerHTML = '<i class="fa-solid fa-check-double mr-1"></i> ගාස්තු ගෙවීම සටහන් කරන්න';
             } else {
                 attBtn.className = 'p-3.5 rounded-2xl border-2 border-emerald-400 bg-emerald-500/20 text-center transition cursor-pointer space-y-1 shadow-lg';
                 feeBtn.className = 'p-3.5 rounded-2xl border-2 border-slate-700 bg-slate-900/90 hover:border-amber-400 text-center transition cursor-pointer space-y-1';
-                inoutRow.classList.remove('hidden');
+                if (inoutRow) inoutRow.classList.remove('hidden');
                 confirmBtn.className = 'flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer';
                 confirmBtn.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i> පැමිණීම සටහන් කරන්න';
             }
@@ -2749,17 +2729,7 @@
             const info = getStudentFeeSummary(stu);
             const sumEl = document.getElementById('scan-modal-summary');
 
-            const inBtn = document.getElementById('scan-modal-in-btn');
-            const outBtn = document.getElementById('scan-modal-out-btn');
-            if (inBtn && outBtn) {
-                if (scanMode === 'IN') {
-                    inBtn.className = 'py-2 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-300 text-xs font-black cursor-pointer';
-                    outBtn.className = 'py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold cursor-pointer';
-                } else {
-                    outBtn.className = 'py-2 rounded-xl bg-blue-500/25 border border-blue-400 text-blue-300 text-xs font-black cursor-pointer';
-                    inBtn.className = 'py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs font-bold cursor-pointer';
-                }
-            }
+
 
             if (activeScanActionType === 'FEE') {
                 const classFee = getFeeForSubjGrade(subj, grade) || Number(stu.monthlyFee || 0);
@@ -2775,8 +2745,8 @@
                 }
             } else {
                 const tt = normalizeTimetableEntry(getTimetableForSubjGrade(subj, grade));
-                const modeLabel = scanMode === 'OUT' ? 'පිටවීම (Check-Out)' : 'පැමිණීම (Check-In)';
-                sumEl.innerHTML = `<div class="text-emerald-300 font-bold"><i class="fa-solid fa-calendar-check mr-1"></i> ${modeLabel}: ${subj} • ${grade} ශ්‍රේණිය</div><div class="text-[11px] text-slate-400 mt-1">කාලසටහන: ${tt.label || 'සටහන් කර නැත'}</div>`;
+                const todayDateStr = new Date().toISOString().slice(0, 10);
+                sumEl.innerHTML = `<div class="text-emerald-300 font-bold"><i class="fa-solid fa-calendar-check mr-1"></i> පැමිණීම (${todayDateStr}): ${subj} • ${grade} ශ්‍රේණිය</div><div class="text-[11px] text-slate-400 mt-1">කාලසටහන: ${tt.label || 'සටහන් කර නැත'}</div>`;
             }
         }
 
@@ -2912,35 +2882,16 @@
 
         function executeAttendanceScan(stu, selectedSubject, selectedGrade) {
             const panel = document.getElementById('scan-result-panel');
-            const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-
             const { bucket: attBucket, isPrimary: isPrimaryAtt } = ensureSubjGradeBucket(stu, selectedSubject, selectedGrade);
-
-            if (scanMode === 'OUT') {
-                attBucket.checkOutToday = nowTime;
-                if (isPrimaryAtt) syncPrimaryBucketToLegacy(stu, attBucket);
-                persistData();
-                refreshAllUI();
-                playBeep('success');
-                panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-blue-950/80 border-2 border-blue-400 shadow-2xl';
-                panel.innerHTML = `
-                    <span class="px-3 py-1 rounded-full bg-blue-500/30 border border-blue-400 text-blue-200 text-xs font-black mb-2">
-                        <i class="fa-solid fa-person-walking-arrow-right mr-1"></i> පන්තියෙන් පිටත් විය (CHECK-OUT) • ${nowTime}
-                    </span>
-                    <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
-                    <p class="text-sm font-bold text-blue-300 mt-0.5">${stu.id} • ${selectedSubject} • ${selectedGrade} ශ්‍රේණිය</p>
-                `;
-                return;
-            }
 
             const todayIso = new Date().toISOString().slice(0, 10);
             if (attBucket.lastScanDate === todayIso || Boolean(attBucket.attendanceToday)) {
                 playBeep('siren');
-                showDuplicateScanAlert(stu, selectedSubject, selectedGrade, attBucket.attendanceToday || 'අද');
+                showDuplicateScanAlert(stu, selectedSubject, selectedGrade, attBucket.lastScanDate || todayIso);
                 return;
             }
             attBucket.lastScanDate = todayIso;
-            attBucket.attendanceToday = nowTime;
+            attBucket.attendanceToday = todayIso;
             if (!attBucket.weeklyAttendance) attBucket.weeklyAttendance = {};
             if (!attBucket.weeklyAttendance[currentMonth]) attBucket.weeklyAttendance[currentMonth] = [false, false, false, false, false];
             const weekIdx = Math.min(4, Math.floor((new Date().getDate() - 1) / 7));
@@ -2985,7 +2936,7 @@
                 panel.innerHTML = `
                     <div class="mb-2">
                         <span class="px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400 text-indigo-200 text-xs font-black">
-                            <i class="fa-solid fa-star text-yellow-400 mr-1"></i> FREE CARD STUDENT • ${nowTime}
+                            <i class="fa-solid fa-star text-yellow-400 mr-1"></i> FREE CARD STUDENT • ${todayIso}
                         </span>
                         ${lateBadgeHtml}
                     </div>
@@ -3002,7 +2953,7 @@
                 panel.innerHTML = `
                     <div class="mb-2">
                         <span class="px-3 py-1 rounded-full bg-emerald-500/30 border border-emerald-400 text-emerald-200 text-xs font-black">
-                            <i class="fa-solid fa-circle-check mr-1"></i> පන්ති ගාස්තු ගෙවා ඇත (PAID) • ${nowTime}
+                            <i class="fa-solid fa-circle-check mr-1"></i> පන්ති ගාස්තු ගෙවා ඇත (PAID) • ${todayIso}
                         </span>
                         ${lateBadgeHtml}
                     </div>
@@ -3028,7 +2979,7 @@
                 panel.innerHTML = `
                     <div class="mb-2">
                         <span class="px-3 py-1 rounded-full bg-red-500/30 border border-red-400 text-red-200 text-xs font-black">
-                            <i class="fa-solid fa-triangle-exclamation mr-1"></i> පන්ති ගාස්තු හිඟ ඇත (UNPAID) • ${nowTime}
+                            <i class="fa-solid fa-triangle-exclamation mr-1"></i> පන්ති ගාස්තු හිඟ ඇත (UNPAID) • ${todayIso}
                         </span>
                         ${lateBadgeHtml}
                     </div>
@@ -3491,7 +3442,7 @@
                         <td class="py-3.5 px-4"><span class="px-2 py-0.5 mr-1 rounded-lg bg-yellow-400/15 text-yellow-300 border border-yellow-400/30 text-[11px] font-bold">${getStuSubject(stu)}</span><span class="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-300 border border-blue-400/30 text-xs font-bold">${stu.grade} ශ්‍රේණිය</span></td>
                         <td class="py-3.5 px-4 font-bold text-slate-200 text-xs">${stu.isFreeCard ? '<span class="text-indigo-300">රු. 0 (Free)</span>' : `රු. ${Number(stu.monthlyFee).toLocaleString()}`}</td>
                         <td class="py-3.5 px-4">${badgeHtml}</td>
-                        <td class="py-3.5 px-4 text-xs">${stu.attendanceToday ? `<span class="text-emerald-400 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>${stu.attendanceToday}</span>` : `<span class="text-slate-500">පැමිණ නැත</span>`}</td>
+                        <td class="py-3.5 px-4 text-xs">${stu.attendanceToday ? `<span class="text-emerald-400 font-bold"><i class="fa-solid fa-calendar-check mr-1"></i>${stu.lastScanDate || (/^\d{4}-\d{2}-\d{2}$/.test(stu.attendanceToday) ? stu.attendanceToday : new Date().toISOString().slice(0, 10))}</span>` : `<span class="text-slate-500">පැමිණ නැත</span>`}</td>
                         <td class="py-3.5 px-4 text-right">
                             <div class="inline-flex items-center gap-1.5">
                                 ${!info.isFreeCard && info.totalDueAmount > 0 ? `<button onclick="markStudentPaidAll('${stu.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] cursor-pointer" title="ගාස්තු ලබා ගන්න">Pay</button>` : ''}
@@ -3580,34 +3531,32 @@
                 const buckets = stu.subjGradeData && typeof stu.subjGradeData === 'object' ? Object.values(stu.subjGradeData) : [];
                 let foundAnyBucket = false;
                 buckets.forEach(b => {
-                    const isToday = (b.lastScanDate === todayIso) || Boolean(b.attendanceToday || b.checkOutToday);
-                    if (isToday && (b.attendanceToday || b.checkOutToday)) {
+                    const isToday = (b.lastScanDate === todayIso) || Boolean(b.attendanceToday);
+                    if (isToday && (b.attendanceToday || b.lastScanDate)) {
                         foundAnyBucket = true;
                         todayRows.push({
                             stu,
                             subject: b.subject || getStuSubject(stu),
                             grade: String(b.grade || stu.grade),
-                            inTime: b.attendanceToday || '—',
-                            outTime: b.checkOutToday || '—'
+                            attDate: b.lastScanDate || todayIso
                         });
                     }
                 });
-                if (!foundAnyBucket && (stu.attendanceToday || stu.checkOutToday)) {
+                if (!foundAnyBucket && stu.attendanceToday) {
                     todayRows.push({
                         stu,
                         subject: getStuSubject(stu),
                         grade: String(stu.grade),
-                        inTime: stu.attendanceToday || '—',
-                        outTime: stu.checkOutToday || '—'
+                        attDate: stu.lastScanDate || todayIso
                     });
                 }
             });
             if (todayRows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">අද දින තවම කිසිදු සිසුවෙකු ස්කෑන් කර නොමැත.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">අද දින තවම කිසිදු සිසුවෙකු ස්කෑන් කර නොමැත.</td></tr>`;
                 return;
             }
             tbody.innerHTML = todayRows.map(row => {
-                const { stu, subject, grade, inTime, outTime } = row;
+                const { stu, subject, grade, attDate } = row;
                 const info = getStudentFeeSummary(stu, subject, grade);
                 const statusBadge = info.isFreeCard
                     ? `<span class="px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 text-xs font-bold">FREE CARD</span>`
@@ -3616,8 +3565,7 @@
                         : `<span class="px-2.5 py-1 rounded-full bg-red-500/20 text-red-300 border border-red-400/40 text-xs font-bold">හිඟ: රු. ${info.totalDueAmount.toLocaleString()}</span>`);
                 return `
                     <tr class="hover:bg-slate-900/60 transition">
-                        <td class="py-3 px-4 font-mono font-bold text-emerald-400 text-xs">${inTime}</td>
-                        <td class="py-3 px-4 font-mono font-bold text-blue-400 text-xs">${outTime}</td>
+                        <td class="py-3 px-4 font-mono font-bold text-emerald-400 text-xs">${attDate}</td>
                         <td class="py-3 px-4 font-mono font-black text-yellow-400 text-xs">${stu.id}</td>
                         <td class="py-3 px-4 font-bold text-white">${stu.name}</td>
                         <td class="py-3 px-4 text-xs font-bold text-blue-300"><span class="text-yellow-300 mr-1">${subject}</span>• ${grade} ශ්‍රේණිය</td>
@@ -4269,11 +4217,11 @@
         function exportTodayAttendanceCSV() {
             const presentToday = students.filter(s => Boolean(s.attendanceToday));
             if (presentToday.length === 0) { showToast('අද දින පැමිණි සිසුන් නොමැත!', 'error'); return; }
-            let csv = '\uFEFFTime,ID,Name,Grade,Fee Status\n';
+            let csv = '\uFEFFDate,ID,Name,Grade,Fee Status\n';
             presentToday.forEach(s => {
                 const info = getStudentFeeSummary(s);
                 const status = info.isFreeCard ? 'FREE CARD' : (info.totalDueAmount === 0 ? 'PAID' : `DUE Rs.${info.totalDueAmount}`);
-                csv += `"${s.attendanceToday}","${s.id}","${s.name}","Grade ${s.grade}","${status}"\n`;
+                csv += `"${s.lastScanDate || new Date().toISOString().slice(0,10)}","${s.id}","${s.name}","Grade ${s.grade}","${status}"\n`;
             });
             downloadFile(csv, `Ganithagedara_Daily_Attendance_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
             showToast('අද පැමිණීමේ වාර්තාව බාගත විය!', 'success');
@@ -4717,14 +4665,15 @@
         }
 
         let dupOverlayTimer = null;
-        function showDuplicateScanAlert(stu, subject = null, grade = null, attTime = null) {
+        function showDuplicateScanAlert(stu, subject = null, grade = null, attDate = null) {
             const overlay = document.getElementById('duplicate-scan-overlay');
             const infoEl = document.getElementById('dup-overlay-student-info');
             if (!overlay || !infoEl) return;
             const sName = subject || getStuSubject(stu);
             const gName = grade || stu.grade;
-            const tVal = attTime || stu.attendanceToday || 'අද';
-            infoEl.textContent = `${stu.name} (${stu.id} • ${sName} - ${gName} ශ්‍රේණිය) — පැමිණි වේලාව: ${tVal}`;
+            const todayIso = new Date().toISOString().slice(0, 10);
+            const dVal = (attDate && /^\d{4}-\d{2}-\d{2}$/.test(attDate)) ? attDate : (stu.lastScanDate || todayIso);
+            infoEl.textContent = `${stu.name} (${stu.id} • ${sName} - ${gName} ශ්‍රේණිය) — පැමිණි දිනය: ${dVal}`;
             overlay.classList.remove('hidden', 'duplicate-scan-blink');
             overlay.classList.add('flex');
             void overlay.offsetWidth;
