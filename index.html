@@ -534,9 +534,15 @@
                         <option value="ALL">සියලුම විෂයන් (All)</option>
                         <option value="ගණිතය">ගණිතය</option>
                         <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
                         <option value="ICT">ICT</option>
-                        <option value="සංගීතය">සංගීතය</option>
-                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
                     </select>
 
                     <select id="filter-grade" onchange="renderStudentsTable()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none cursor-pointer">
@@ -583,14 +589,44 @@
 
         <!-- TAB 2: WEEKLY ATTENDANCE HISTORY GRID -->
         <section id="tab-weekly" class="tab-panel hidden glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                     <h2 class="text-lg sm:text-xl font-black text-white">සතිපතා පන්ති පැමිණීමේ වගුව (Weeks 1 - 5)</h2>
-                    <p class="text-xs text-slate-400">ස්කෑන් කළ විට ස්වයංක්‍රීයව සලකුණු වේ • අවශ්‍ය නම් කොටුව මත ක්ලික් කර වෙනස් කළ හැකියි</p>
+                    <p class="text-xs text-slate-400">එක් එක් විෂයට වෙන වෙනම පැමිණීම් සලකුණු වේ • විෂය තෝරා කොටුව මත ක්ලික් කර වෙනස් කළ හැකියි</p>
                 </div>
-                <button onclick="exportWeeklyAttendanceCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition flex items-center gap-2 cursor-pointer self-start">
-                    <i class="fa-solid fa-file-excel"></i> සතිපතා වාර්තාව බාගන්න (CSV)
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="weekly-filter-subject" onchange="renderWeeklyGrid()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-yellow-300 focus:outline-none cursor-pointer">
+                        <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ගණිතය">ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
+                    </select>
+                    <select id="weekly-filter-grade" onchange="renderWeeklyGrid()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none cursor-pointer">
+                        <option value="ALL">සියලුම ශ්‍රේණි (3-13)</option>
+                        <option value="3">3 ශ්‍රේණිය</option>
+                        <option value="4">4 ශ්‍රේණිය</option>
+                        <option value="5">5 ශ්‍රේණිය</option>
+                        <option value="6">6 ශ්‍රේණිය</option>
+                        <option value="7">7 ශ්‍රේණිය</option>
+                        <option value="8">8 ශ්‍රේණිය</option>
+                        <option value="9">9 ශ්‍රේණිය</option>
+                        <option value="10">10 ශ්‍රේණිය</option>
+                        <option value="11">11 ශ්‍රේණිය (O/L)</option>
+                        <option value="12">12 ශ්‍රේණිය (A/L)</option>
+                        <option value="13">13 ශ්‍රේණිය (A/L)</option>
+                    </select>
+                    <button onclick="exportWeeklyAttendanceCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-file-excel"></i> CSV බාගන්න
+                    </button>
+                </div>
             </div>
             <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/60">
                 <table class="w-full text-left border-collapse">
@@ -598,6 +634,7 @@
                         <tr class="bg-slate-900 text-slate-300 text-[11px] uppercase tracking-wider border-b border-slate-800">
                             <th class="py-3.5 px-4">ID</th>
                             <th class="py-3.5 px-4">සිසුවාගේ නම</th>
+                            <th class="py-3.5 px-4">විෂය</th>
                             <th class="py-3.5 px-4">ශ්‍රේණිය</th>
                             <th class="py-3.5 px-3 text-center">සතිය 1</th>
                             <th class="py-3.5 px-3 text-center">සතිය 2</th>
@@ -654,13 +691,19 @@
             <!-- Add New Material Form -->
             <form onsubmit="addStudyMaterial(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-3 p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
                 <select id="mat-subject" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
-                    <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ALL">සියලුම විෂයන් (All)</option>
                         <option value="ගණිතය">ගණිතය</option>
                         <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
                         <option value="ICT">ICT</option>
-                        <option value="සංගීතය">සංගීතය</option>
-                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
-                </select>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
+                    </select>
                 <select id="mat-grade" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
                     <option value="ALL">සියලු ශ්‍රේණි (All)</option>
                     <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
@@ -761,10 +804,16 @@
                 <form onsubmit="saveTimetableEntry(event)" class="grid grid-cols-2 gap-2">
                     <select id="tt-subject" onchange="loadTimetableForGrade(document.getElementById('tt-grade').value)" class="col-span-2 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
                         <option value="ගණිතය" selected>ගණිතය</option>
-                            <option value="විද්‍යාව">විද්‍යාව</option>
-                            <option value="ICT">ICT</option>
-                            <option value="සංගීතය">සංගීතය</option>
-                            <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
                     </select>
                     <select id="tt-grade" onchange="loadTimetableForGrade(this.value)" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
                         <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
@@ -876,9 +925,15 @@
                         <option value="ALL">සියලුම විෂයන් (All)</option>
                         <option value="ගණිතය">ගණිතය</option>
                         <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
                         <option value="ICT">ICT</option>
-                        <option value="සංගීතය">සංගීතය</option>
-                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
                     </select>
                 </div>
                 <div class="overflow-x-auto">
@@ -939,13 +994,19 @@
                         <div>
                             <label class="block text-xs font-bold text-slate-300 mb-1">විෂය තෝරන්න</label>
                             <select id="wa-hol-subject" onchange="updateHolidayPreview()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
-                                <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ALL">සියලුම විෂයන් (All)</option>
                         <option value="ගණිතය">ගණිතය</option>
                         <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
                         <option value="ICT">ICT</option>
-                        <option value="සංගීතය">සංගීතය</option>
-                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
-                            </select>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
+                    </select>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-300 mb-1">ශ්‍රේණිය තෝරන්න</label>
@@ -996,13 +1057,19 @@
 
                         <div class="flex flex-wrap items-center gap-2">
                             <select id="wa-att-subject" onchange="renderMonthlyAttendanceSummary()" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
-                                <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ALL">සියලුම විෂයන් (All)</option>
                         <option value="ගණිතය">ගණිතය</option>
                         <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
                         <option value="ICT">ICT</option>
-                        <option value="සංගීතය">සංගීතය</option>
-                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
-                            </select>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
+                    </select>
                             <select id="wa-att-grade" onchange="renderMonthlyAttendanceSummary()" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
                                 <option value="ALL">සියලුම ශ්‍රේණි (All)</option>
                                 <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
@@ -1106,13 +1173,19 @@
 
                         <div class="grid grid-cols-2 gap-2">
                             <select id="wa-abs-subject" onchange="renderAbsenteeReport()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
-                                <option value="ALL">සියලුම විෂයන් (All)</option>
+                        <option value="ALL">සියලුම විෂයන් (All)</option>
                         <option value="ගණිතය">ගණිතය</option>
                         <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
                         <option value="ICT">ICT</option>
-                        <option value="සංගීතය">සංගීතය</option>
-                        <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
-                            </select>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
+                    </select>
                             <select id="wa-abs-grade" onchange="renderAbsenteeReport()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
                             <option value="ALL">සියලුම ශ්‍රේණි (All)</option>
                             <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
@@ -1252,12 +1325,18 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-300 mb-1">විෂය (Subject)</label>
                         <select id="stu-subject" onchange="autoSetFeeByGrade(document.getElementById('stu-grade').value)" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-yellow-300 font-bold text-sm">
-                            <option value="ගණිතය" selected>ගණිතය</option>
-                            <option value="විද්‍යාව">විද්‍යාව</option>
-                            <option value="ICT">ICT</option>
-                            <option value="සංගීතය">සංගීතය</option>
-                            <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
-                        </select>
+                        <option value="ගණිතය" selected>ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
+                    </select>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-300 mb-1">ශ්‍රේණිය (3 - 13)</label>
@@ -1483,12 +1562,18 @@
                     <div>
                         <label class="block text-[11px] font-bold text-yellow-300 mb-1">විෂය (Subject)</label>
                         <select id="scan-modal-subject" onchange="updateScanActionPreview()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-yellow-300 font-bold text-xs focus:outline-none focus:border-yellow-400">
-                            <option value="ගණිතය">ගණිතය</option>
-                            <option value="විද්‍යාව">විද්‍යාව</option>
-                            <option value="ICT">ICT</option>
-                            <option value="සංගීතය">සංගීතය</option>
-                            <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
-                        </select>
+                        <option value="ගණිතය">ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
+                    </select>
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-blue-300 mb-1">ශ්‍රේණිය (Grade)</label>
@@ -1569,11 +1654,11 @@
             arr.sort();
             return arr;
         })();
-        const SUBJECTS_LIST = ['ගණිතය', 'විද්‍යාව', 'ICT', 'සංගීතය', 'ඉංග්‍රීසි'];
+        const SUBJECTS_LIST = ["ගණිතය", "විද්‍යාව", "English", "ICT", "සිංහල", "චිත්‍ර", "A/L Pure maths", "A/L Physics", "A/L Chemistry", "A/L Applied", "A/L Biology"];
         const DEFAULT_SUBJECT = 'ගණිතය';
 
         function getStuSubject(stu) {
-            return (stu && stu.subject && SUBJECTS_LIST.includes(stu.subject)) ? stu.subject : DEFAULT_SUBJECT;
+            return (stu && stu.subject && String(stu.subject).trim()) ? String(stu.subject).trim() : DEFAULT_SUBJECT;
         }
         function makeSubjGradeKey(subject, grade) {
             return `${subject || DEFAULT_SUBJECT}|${grade}`;
@@ -2363,12 +2448,16 @@
             showToast(`${stu.name} (${id}) පද්ධතියෙන් ඉවත් කරන ලදී.`, 'info');
         }
 
-        function toggleWeekCell(id, weekIdx) {
+        function toggleWeekCell(id, weekIdx, subject = null, grade = null) {
             const stu = students.find(s => s.id === id);
             if (!stu) return;
-            if (!stu.weeklyAttendance) stu.weeklyAttendance = {};
-            if (!stu.weeklyAttendance[currentMonth]) stu.weeklyAttendance[currentMonth] = [false, false, false, false, false];
-            stu.weeklyAttendance[currentMonth][weekIdx] = !stu.weeklyAttendance[currentMonth][weekIdx];
+            const subj = subject || getStuSubject(stu);
+            const grd = String(grade || stu.grade);
+            const { bucket, isPrimary } = ensureSubjGradeBucket(stu, subj, grd);
+            if (!bucket.weeklyAttendance) bucket.weeklyAttendance = {};
+            if (!bucket.weeklyAttendance[currentMonth]) bucket.weeklyAttendance[currentMonth] = [false, false, false, false, false];
+            bucket.weeklyAttendance[currentMonth][weekIdx] = !bucket.weeklyAttendance[currentMonth][weekIdx];
+            if (isPrimary) syncPrimaryBucketToLegacy(stu, bucket);
             persistData();
             renderWeeklyGrid();
         }
@@ -2840,9 +2929,6 @@
                     </span>
                     <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
                     <p class="text-sm font-bold text-blue-300 mt-0.5">${stu.id} • ${selectedSubject} • ${selectedGrade} ශ්‍රේණිය</p>
-                    <button onclick="sendWhatsAppCheckOut('${stu.id}', '${nowTime}')" class="mt-4 px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-black text-xs flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-brands fa-whatsapp text-base"></i> ආරක්ෂිතව පන්තියෙන් පිටවූ බව දෙමාපියන්ට යවන්න
-                    </button>
                 `;
                 return;
             }
@@ -2895,13 +2981,6 @@
 
             if (info.isFreeCard) {
                 playBeep('success');
-                if (autoWhatsAppEnabled && !autoWhatsAppSentToday[`ARR_${stu.id}_${selectedSubject}_${selectedGrade}`]) {
-                    autoWhatsAppSentToday[`ARR_${stu.id}_${selectedSubject}_${selectedGrade}`] = true;
-                    setTimeout(() => {
-                        dispatchToStudentNumbers(stu, `ARRIVAL_${selectedSubject}_${selectedGrade}`, `දරුවා ආරක්ෂිතව ගණිතගෙදර (${selectedSubject} - ${selectedGrade} ශ්‍රේණිය) පන්තියට සහභාගී වී සිටියි. 😊🎉
-(${stu.name} • ${nowTime})`);
-                    }, 300);
-                }
                 panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-indigo-950/75 border-2 border-indigo-400 shadow-2xl';
                 panel.innerHTML = `
                     <div class="mb-2">
@@ -2916,22 +2995,9 @@
                     <div class="mt-4 px-5 py-2.5 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-bold">
                         නොමිලේ පන්ති පැමිණෙන සිසුවෙකි (පන්ති ගාස්තු අය නොකෙරේ)
                     </div>
-                    <div class="mt-3 flex flex-wrap justify-center gap-2">
-                        <button onclick="sendWhatsAppArrival('${stu.id}', '${nowTime}', '${stu.phone}')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-brands fa-whatsapp text-base"></i> පැමිණීම දන්වන්න (අංක 1)
-                        </button>
-                        ${stu.phone2 ? `<button onclick="sendWhatsAppArrival('${stu.id}', '${nowTime}', '${stu.phone2}')" class="px-4 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400 text-emerald-200 font-black text-xs flex items-center gap-1.5 cursor-pointer"><i class="fa-brands fa-whatsapp text-base"></i> අංක 2 ට</button>` : ''}
-                    </div>
                 `;
             } else if (info.totalDueAmount === 0) {
                 playBeep('success');
-                if (autoWhatsAppEnabled && !autoWhatsAppSentToday[`ARR_${stu.id}_${selectedSubject}_${selectedGrade}`]) {
-                    autoWhatsAppSentToday[`ARR_${stu.id}_${selectedSubject}_${selectedGrade}`] = true;
-                    setTimeout(() => {
-                        dispatchToStudentNumbers(stu, `ARRIVAL_${selectedSubject}_${selectedGrade}`, `දරුවා ආරක්ෂිතව ගණිතගෙදර (${selectedSubject} - ${selectedGrade} ශ්‍රේණිය) පන්තියට සහභාගී වී සිටියි. 😊🎉
-(${stu.name} • ${nowTime})`);
-                    }, 300);
-                }
                 panel.className = 'lg:col-span-7 rounded-3xl p-6 flex flex-col items-center justify-center text-center min-h-[270px] bg-emerald-950/75 border-2 border-emerald-400 shadow-2xl';
                 panel.innerHTML = `
                     <div class="mb-2">
@@ -2944,10 +3010,6 @@
                     <h3 class="text-2xl sm:text-3xl font-black text-white">${stu.name}</h3>
                     <p class="text-sm font-bold text-emerald-300 mt-0.5">${stu.id} • ${selectedSubject} • ${selectedGrade} ශ්‍රේණිය</p>
                     <div class="mt-4 flex flex-wrap justify-center gap-2">
-                        <button onclick="sendWhatsAppArrival('${stu.id}', '${nowTime}', '${stu.phone}')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-brands fa-whatsapp text-base"></i> පැමිණීම දන්වන්න (අංක 1)
-                        </button>
-                        ${stu.phone2 ? `<button onclick="sendWhatsAppArrival('${stu.id}', '${nowTime}', '${stu.phone2}')" class="px-4 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400 text-emerald-200 font-black text-xs flex items-center gap-1.5 cursor-pointer"><i class="fa-brands fa-whatsapp text-base"></i> අංක 2 ට</button>` : ''}
                         <button onclick="sendWhatsAppReceipt('${stu.id}')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-400/40 text-emerald-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-receipt"></i> රිසිට්පත
                         </button>
@@ -2956,13 +3018,6 @@
             } else {
                 const isSecondMonthOverdue = info.totalDueMonths.length >= 2 && isPastSecondWeek();
                 playBeep(isSecondMonthOverdue ? 'siren' : 'alert');
-                if (autoWhatsAppEnabled && !autoWhatsAppSentToday[`ARR_${stu.id}_${selectedSubject}_${selectedGrade}`]) {
-                    autoWhatsAppSentToday[`ARR_${stu.id}_${selectedSubject}_${selectedGrade}`] = true;
-                    setTimeout(() => {
-                        dispatchToStudentNumbers(stu, `ARRIVAL_${selectedSubject}_${selectedGrade}`, `දරුවා ආරක්ෂිතව ගණිතගෙදර (${selectedSubject} - ${selectedGrade} ශ්‍රේණිය) පන්තියට සහභාගී වී සිටියි. 😊🎉
-(${stu.name} • ${nowTime})`);
-                    }, 200);
-                }
                 const isPast2nd = isPastSecondWeek() || weekIdx >= 1; // Starting from 2nd week (Week 2+)
                 const queuedForApproval = isPast2nd && typeof enqueueWeeklyUnpaidReminder === 'function'
                     ? enqueueWeeklyUnpaidReminder(stu, selectedSubject, selectedGrade, currentMonth, weekIdx, info)
@@ -3299,22 +3354,6 @@
             dispatchWhatsAppWithGuard('FEE_REMINDER', stu.id, stu.name, target, msg);
         }
 
-        function sendWhatsAppArrival(id, time, phoneNum) {
-            const stu = students.find(s => s.id === id);
-            if (!stu) return;
-            const target = normalizePhone(phoneNum || stu.phone);
-            if (!target) return;
-            const msg = `දරුවා ආරක්ෂිතව ගණිතගෙදර පන්තියට සහභාගී වී සිටියි. 😊🎉\n(${stu.name} • ${stu.grade} ශ්‍රේණිය • ${time})`;
-            dispatchWhatsAppWithGuard('ARRIVAL', stu.id, stu.name, target, msg);
-        }
-
-        function sendWhatsAppCheckOut(id, time) {
-            const stu = students.find(s => s.id === id);
-            if (!stu) return;
-            const msg = `*ගණිතගෙදර - වල්ගම, මාතර*\n--------------------------------\n🏫 *පන්තියෙන් පිටත්වීමේ දැනුම්දීම*\nහිතවත් දෙමාපියනි,\nඔබගේ දරුවා වන *${stu.name}* (${stu.grade} ශ්‍රේණිය) අද දින *${time}* ට පන්තිය අවසන් වී ආරක්ෂිතව පිටත් වූ බව කාරුණිකව දන්වා සිටිමු.\n--------------------------------\nරොෂාන් මාරඹගේ (077 33 89 479)`;
-            dispatchToStudentNumbers(stu, 'CHECKOUT', msg);
-        }
-
         function markStudentPaidAll(id) {
             const stu = students.find(s => s.id === id);
             if (!stu) return;
@@ -3467,22 +3506,64 @@
             }).join('');
         }
 
+        function getWeeklyAttendanceRows(subjectFilter = 'ALL', gradeFilter = 'ALL') {
+            const rows = [];
+            students.forEach(stu => {
+                const seen = new Set();
+                const pushRow = (subj, grd) => {
+                    const sName = subj || getStuSubject(stu);
+                    const gName = String(grd || stu.grade);
+                    if (subjectFilter !== 'ALL' && sName !== subjectFilter) return;
+                    if (gradeFilter !== 'ALL' && gName !== String(gradeFilter)) return;
+                    const key = `${sName}|${gName}`;
+                    if (seen.has(key)) return;
+                    seen.add(key);
+                    const weeks = getStudentAttendanceWeeksForSubjGrade(stu, sName, gName, currentMonth);
+                    rows.push({ stu, subject: sName, grade: gName, weeks: [...weeks] });
+                };
+
+                // Primary subject + grade
+                pushRow(getStuSubject(stu), String(stu.grade));
+
+                // Additional enrolled subject + grade buckets
+                if (stu.subjGradeData && typeof stu.subjGradeData === 'object') {
+                    Object.values(stu.subjGradeData).forEach(b => {
+                        if (b && b.subject) pushRow(b.subject, b.grade);
+                    });
+                }
+
+                // When filtering by a specific subject, allow marking attendance even if not yet in a bucket
+                if (subjectFilter !== 'ALL' && seen.size === 0 && (gradeFilter === 'ALL' || String(stu.grade) === String(gradeFilter))) {
+                    pushRow(subjectFilter, String(stu.grade));
+                }
+            });
+            return rows;
+        }
+
         function renderWeeklyGrid() {
             const tbody = document.getElementById('weekly-tbody');
-            tbody.innerHTML = students.map(stu => {
-                if (!stu.weeklyAttendance) stu.weeklyAttendance = {};
-                if (!stu.weeklyAttendance[currentMonth]) stu.weeklyAttendance[currentMonth] = [false, false, false, false, false];
-                const weeks = stu.weeklyAttendance[currentMonth];
+            if (!tbody) return;
+            const subjectFilter = document.getElementById('weekly-filter-subject')?.value || 'ALL';
+            const gradeFilter = document.getElementById('weekly-filter-grade')?.value || 'ALL';
+            const rows = getWeeklyAttendanceRows(subjectFilter, gradeFilter);
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400 text-xs">තෝරාගත් විෂය / ශ්‍රේණිය සඳහා සිසුන් හමු නොවීය.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = rows.map(({ stu, subject, grade, weeks }) => {
+                const safeSubj = String(subject).replace(/'/g, "\\'");
+                const safeGrade = String(grade).replace(/'/g, "\\'");
                 const cells = weeks.map((present, idx) => `
                     <td class="py-3 px-3 text-center">
-                        <button onclick="toggleWeekCell('${stu.id}', ${idx})" class="w-8 h-8 rounded-xl font-black text-xs transition cursor-pointer ${present ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-300' : 'bg-slate-900 border border-slate-700 text-slate-500 hover:border-slate-500'}">${present ? '✔' : '—'}</button>
+                        <button onclick="toggleWeekCell('${stu.id}', ${idx}, '${safeSubj}', '${safeGrade}')" class="w-8 h-8 rounded-xl font-black text-xs transition cursor-pointer ${present ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-300' : 'bg-slate-900 border border-slate-700 text-slate-500 hover:border-slate-500'}" title="${subject} • සතිය ${idx + 1}">${present ? '✔' : '—'}</button>
                     </td>
                 `).join('');
                 return `
                     <tr class="hover:bg-slate-900/60 transition">
                         <td class="py-3 px-4 font-mono font-black text-yellow-400 text-xs">${stu.id}</td>
                         <td class="py-3 px-4 font-bold text-white">${stu.name}</td>
-                        <td class="py-3 px-4 text-xs font-bold text-blue-300">${stu.grade} ශ්‍රේණිය</td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-lg bg-yellow-400/15 text-yellow-300 border border-yellow-400/30 text-[11px] font-bold">${subject}</span></td>
+                        <td class="py-3 px-4 text-xs font-bold text-blue-300">${grade} ශ්‍රේණිය</td>
                         ${cells}
                         <td class="py-3 px-4 text-center font-black text-yellow-400 text-xs">${weeks.filter(Boolean).length} / 5</td>
                     </tr>
@@ -4172,13 +4253,17 @@
         }
 
         function exportWeeklyAttendanceCSV() {
-            let csv = '\uFEFFID,Name,Grade,Week1,Week2,Week3,Week4,Week5\n';
-            students.forEach(s => {
-                const w = (s.weeklyAttendance && s.weeklyAttendance[currentMonth]) || [false, false, false, false, false];
-                csv += `"${s.id}","${s.name}","Grade ${s.grade}",${w.map(v => v ? 'Present' : 'Absent').join(',')}\n`;
+            const subjectFilter = document.getElementById('weekly-filter-subject')?.value || 'ALL';
+            const gradeFilter = document.getElementById('weekly-filter-grade')?.value || 'ALL';
+            const rows = getWeeklyAttendanceRows(subjectFilter, gradeFilter);
+            let csv = '\uFEFFID,Name,Subject,Grade,Week1,Week2,Week3,Week4,Week5,Total\n';
+            rows.forEach(({ stu, subject, grade, weeks }) => {
+                const total = weeks.filter(Boolean).length;
+                csv += `"${stu.id}","${stu.name}","${subject}","Grade ${grade}",${weeks.map(v => v ? 'Present' : 'Absent').join(',')},${total}\n`;
             });
-            downloadFile(csv, `Ganithagedara_Weekly_Attendance_${currentMonth}.csv`, 'text/csv;charset=utf-8;');
-            showToast('සතිපතා පැමිණීමේ වාර්තාව බාගත විය!', 'success');
+            const tag = subjectFilter === 'ALL' ? 'ALL' : subjectFilter.replace(/[^a-zA-Z0-9\u0D80-\u0DFF]+/g, '_');
+            downloadFile(csv, `Ganithagedara_Weekly_Attendance_${tag}_${currentMonth}.csv`, 'text/csv;charset=utf-8;');
+            showToast('විෂය අනුව සතිපතා පැමිණීමේ වාර්තාව බාගත විය!', 'success');
         }
 
         function exportTodayAttendanceCSV() {
@@ -5992,12 +6077,18 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <select id="fee12m-subject-select" onchange="renderFeeHistory12mGrid()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-yellow-300">
-                    <option value="ගණිතය">ගණිතය</option>
-                    <option value="විද්‍යාව">විද්‍යාව</option>
-                    <option value="ICT">ICT</option>
-                    <option value="සංගීතය">සංගීතය</option>
-                    <option value="ඉංග්‍රීසි">ඉංග්‍රීසි</option>
-                </select>
+                        <option value="ගණිතය">ගණිතය</option>
+                        <option value="විද්‍යාව">විද්‍යාව</option>
+                        <option value="English">English</option>
+                        <option value="ICT">ICT</option>
+                        <option value="සිංහල">සිංහල</option>
+                        <option value="චිත්‍ර">චිත්‍ර</option>
+                        <option value="A/L Pure maths">A/L Pure maths</option>
+                        <option value="A/L Physics">A/L Physics</option>
+                        <option value="A/L Chemistry">A/L Chemistry</option>
+                        <option value="A/L Applied">A/L Applied</option>
+                        <option value="A/L Biology">A/L Biology</option>
+                    </select>
                 <select id="fee12m-grade-select" onchange="renderFeeHistory12mGrid()" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">
                     <option value="3">3 ශ්‍රේණිය</option><option value="4">4 ශ්‍රේණිය</option><option value="5">5 ශ්‍රේණිය</option>
                     <option value="6">6 ශ්‍රේණිය</option><option value="7">7 ශ්‍රේණිය</option><option value="8">8 ශ්‍රේණිය</option>
